@@ -1,0 +1,16 @@
+[user]
+	email = maintainer@example.invalid
+	name = Repository Maintainer
+	signingkey = REDACTED-SIGNING-KEY
+[merge]
+    conflictstyle = diff3
+[pull]
+	rebase = false
+[diff]
+	context = 1
+[commit]
+	gpgsign = false
+[init]
+	defaultBranch = main
+[remote]
+	pushDefault = pasunboneleve
