@@ -3,12 +3,23 @@ for emacsclient in \
     /opt/homebrew/bin/emacsclient \
     /usr/local/bin/emacsclient \
     "$HOME/.local/bin/emacsclient"; do
-  if [[ -x "$emacsclient" ]]; then
-    "$emacsclient" -c -n --alternate-editor "" "$@"
-    sleep 0.3
-    osascript -e 'tell application "Emacs" to activate'
-    exit 0
+  [[ -x "$emacsclient" ]] || continue
+
+  if ! "$emacsclient" --timeout=1 --eval t >/dev/null 2>&1; then
+    launchctl kickstart "gui/$UID/gnu.emacs.daemon" || exit 1
+    for attempt in {1..30}; do
+      if "$emacsclient" --timeout=1 --eval t >/dev/null 2>&1; then
+        break
+      fi
+      if (( attempt == 30 )); then
+        echo "Emacs daemon did not become ready. See /tmp/emacs-daemon.log." >&2
+        exit 1
+      fi
+      sleep 1
+    done
   fi
+
+  exec "$emacsclient" -c -n "$@"
 done
 echo "emacsclient not found" >&2
 exit 1
