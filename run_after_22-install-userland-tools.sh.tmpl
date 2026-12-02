@@ -602,7 +602,19 @@ ensure_gh_extension() {
     return
   fi
 
-  gh extension install "$repository"
+  local timeout_command
+  if command -v timeout >/dev/null 2>&1; then
+    timeout_command=timeout
+  elif command -v gtimeout >/dev/null 2>&1; then
+    timeout_command=gtimeout
+  else
+    echo "WARNING: Skipping gh $extension: timeout or gtimeout is required." >&2
+    return
+  fi
+
+  if ! "$timeout_command" --kill-after=5s 60s gh extension install "$repository"; then
+    echo "WARNING: Could not install optional gh $extension within the install limit. Continuing setup." >&2
+  fi
 }
 
 ensure_node
@@ -662,6 +674,14 @@ install_cargo_tool emacs-lsp-booster emacs-lsp-booster
 if ! command -v pyright-langserver >/dev/null 2>&1; then
   uv tool install pyright
 fi
+
+{{ if eq .chezmoi.os "darwin" -}}
+if ! command -v register-python-argcomplete >/dev/null 2>&1; then
+  if ! uv tool install argcomplete; then
+    echo "WARNING: Could not install optional argcomplete. Continuing setup." >&2
+  fi
+fi
+{{ end -}}
 
 {{ if eq .chezmoi.os "linux" -}}
 if [[ ! -x "$HOME/.local/bin/codex" ||

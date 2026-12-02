@@ -55,6 +55,9 @@ authenticate_sudo() {
   fi
 }
 
+{{ if eq .chezmoi.os "darwin" -}}
+{{ template "macos-emacs-app.sh" . }}
+{{ end -}}
 ensure_emacs() {
   if command -v emacs >/dev/null 2>&1; then
     echo "Emacs is already installed."
@@ -156,10 +159,20 @@ install_emacs_packages() {
     return
   fi
 
+  local emacs_command=emacs
+{{ if eq .chezmoi.os "darwin" -}}
+  local emacs_app
+  if ! emacs_app="$(find_emacs_plus_app)"; then
+    echo "WARNING: Emacs Plus is unavailable. Skipping Emacs package setup." >&2
+    return
+  fi
+  emacs_command="$emacs_app/Contents/MacOS/Emacs"
+{{ else -}}
   if ! ensure_emacs; then
     echo "Skipping Emacs package setup because Emacs is not installed."
     return
   fi
+{{ end -}}
 
   ensure_emacs_config
 
@@ -211,10 +224,10 @@ install_emacs_packages() {
       # The Emacs config reads this flag to skip native compilation and
       # per-package Elpaca waits during the bootstrap run.
       export NATIVE_DISABLED=1
-      run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" emacs "${emacs_args[@]}"
+      run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" "$emacs_command" "${emacs_args[@]}"
     )
   else
-    run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" emacs "${emacs_args[@]}"
+    run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" "$emacs_command" "${emacs_args[@]}"
   fi
   echo "Emacs batch setup completed."
 }
@@ -559,10 +572,6 @@ if command -v brew >/dev/null 2>&1; then
     done
   }
 
-  # emacs-plus provides NS/Cocoa support required for GUI daemon+client workflow
-  if brew list --formula emacs &>/dev/null 2>&1; then
-    try_brew uninstall --ignore-dependencies emacs
-  fi
   # The tap moved owners. Remove the old alias without forcing removal of
   # installed formulae; Homebrew's refusal remains visible and non-fatal.
   installed_taps=""
@@ -575,6 +584,15 @@ if command -v brew >/dev/null 2>&1; then
     brew_failures+=("brew tap (list)")
   fi
   try_brew tap homebrew-zathura/zathura
+  if ! emacs_plus_formula="$(stable_emacs_plus_formula)"; then
+    try_brew tap d12frosted/emacs-plus
+    emacs_plus_formula="$(stable_emacs_plus_formula)" || emacs_plus_formula=""
+  fi
+  if [[ -n "$emacs_plus_formula" ]]; then
+    try_brew install --formula "$emacs_plus_formula"
+  else
+    brew_failures+=("resolve the stable Emacs Plus formula")
+  fi
   install_brew_packages --formula \
     atuin \
     awscli \
@@ -586,7 +604,6 @@ if command -v brew >/dev/null 2>&1; then
     direnv \
     docker \
     docker-compose \
-    d12frosted/emacs-plus/emacs-plus@30 \
     gh \
     git \
     git-filter-repo \
@@ -595,7 +612,6 @@ if command -v brew >/dev/null 2>&1; then
     go \
     openssl@3 \
     pkg-config \
-    python-argcomplete \
     restic \
     ripgrep \
     starship \
