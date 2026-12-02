@@ -59,26 +59,18 @@ enable_launchagent() {
   fi
 }
 
+{{ template "macos-emacs-app.sh" . }}
+
 link_emacs_app() {
-  local emacs_app=""
-  local prefix
-
-  for prefix in \
-    "$(brew --prefix emacs-plus@30 2>/dev/null)" \
-    "$(brew --prefix emacs 2>/dev/null)"; do
-    if [[ -d "$prefix/Emacs.app" ]]; then
-      emacs_app="$prefix/Emacs.app"
-      break
-    fi
-  done
-
-  if [[ -z "$emacs_app" ]]; then
-    echo "Emacs.app not found under any known Homebrew prefix, skipping."
-    return
+  local emacs_app
+  if ! emacs_app="$(find_emacs_plus_app)"; then
+    echo "WARNING: Emacs Plus app is unavailable." >&2
+    return 1
   fi
 
-  ln -sfn "$emacs_app" "$HOME/Applications/Emacs.app"
-  echo "Linked $emacs_app → ~/Applications/Emacs.app"
+  mkdir -p "$HOME/Applications"
+  ln -sfn "$emacs_app" "$HOME/Applications/Emacs.app" || return 1
+  echo "Linked $emacs_app to ~/Applications/Emacs.app"
 }
 
 remove_stale_emacs_user_dir() {
@@ -109,12 +101,30 @@ register_apps() {
   "$lsregister" -f "$HOME/Applications/Emacs GUI.app"
 }
 
+link_zathura_pdf_plugin() {
+  local zathura prefix plugins
+  command -v brew >/dev/null 2>&1 || return 0
+  zathura="$(brew --prefix zathura 2>/dev/null)" || return 0
+  prefix="$(brew --prefix zathura-pdf-poppler 2>/dev/null)" || return 0
+  [[ -x "$zathura/bin/zathura" && -f "$prefix/libpdf-poppler.dylib" ]] || return 0
+
+  plugins="$zathura/lib/zathura"
+  mkdir -p "$plugins" &&
+    ln -sfn "$prefix/libpdf-poppler.dylib" "$plugins/libpdf-poppler.dylib"
+}
+
 configure_rectangle
-link_emacs_app
-remove_stale_emacs_user_dir
-copy_emacs_icon
-register_apps
-enable_launchagent gnu.emacs.daemon emacs
+if ! link_zathura_pdf_plugin; then
+  echo "WARNING: Zathura PDF plugin setup is incomplete." >&2
+fi
+if link_emacs_app; then
+  remove_stale_emacs_user_dir
+  copy_emacs_icon
+  register_apps
+  enable_launchagent gnu.emacs.daemon
+else
+  echo "WARNING: Emacs GUI and daemon setup is incomplete." >&2
+fi
 enable_launchagent go.kenn.kata.daemon kata
 enable_launchagent io.roborev.daemon roborev
 {{ end -}}

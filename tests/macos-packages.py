@@ -21,13 +21,16 @@ with tempfile.TemporaryDirectory() as directory:
     script = work / 'install.sh'
     script.write_text(rendered)
     subprocess.run(['bash', '-n', str(script)], check=True)
+    aliases = work / 'Aliases'
+    aliases.mkdir()
+    (aliases / 'emacs-plus').symlink_to('../Formula/emacs-plus@99.rb')
     brew = work / 'brew'
     brew.write_text('''#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\\n' "$*" >> "$BREW_LOG"
 case "$*" in
   tap) printf '%s\\n' zegervdv/zathura homebrew-zathura/zathura ;;
-  'list --formula emacs') exit 1 ;;
+  '--repository d12frosted/emacs-plus') printf '%s\\n' "$HOME" ;;
   'untap zegervdv/zathura'|'tap homebrew-zathura/zathura'|'install --formula awscli'|'install --cask codex')
     if [ "$FAIL_BREW" = 1 ]; then exit 42; fi ;;
 esac
@@ -44,6 +47,7 @@ esac
         assert 'tap zegervdv/zathura' not in calls
         assert 'install --formula homebrew-zathura/zathura/zathura-pdf-poppler' in calls
         assert 'install --formula zsh-syntax-highlighting' in calls
+        assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
         assert 'install --cask windows-app' in calls
         assert 'Skipping Emacs config setup' in result.stdout
         if failing == '1':
