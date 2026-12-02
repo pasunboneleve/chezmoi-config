@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{ if eq .chezmoi.os "darwin" -}}
+app="$HOME/Applications/Emacs Client.app"
+if [[ ! -x "$app/Contents/MacOS/EmacsClient" ]]; then
+  exit 0
+fi
+
+changed="$(python3 - "$app" <<'PY'
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+
+domain = "com.apple.dock"
+app_url = Path(sys.argv[1]).as_uri() + "/"
+preferences = plistlib.loads(subprocess.check_output(["defaults", "export", domain, "-"]))
+tiles = preferences.get("persistent-apps", [])
+file_data = {"_CFURLString": app_url, "_CFURLStringType": 15}
+expected = {
+    "bundle-identifier": "gnu.emacs.client",
+    "file-label": "Emacs Client",
+    "file-type": 1,
+    "file-data": file_data,
+}
+
+for tile in tiles:
+    data = tile.get("tile-data", {})
+    if data.get("file-data", {}).get("_CFURLString") != app_url:
+        continue
+    if tile.get("tile-type") == "file-tile" and all(
+        data.get(key) == value for key, value in expected.items() if key != "file-type"
+    ) and data.get("file-type") in (1, 41):
+        sys.exit(0)
+    tile["tile-type"] = "file-tile"
+    data.update(expected)
+    break
+else:
+    guid = max((int(tile.get("GUID", 0)) for tile in tiles), default=0) + 1
+    tiles.append({"GUID": guid, "tile-type": "file-tile", "tile-data": expected})
+
+# XML preserves the numeric fields and existing Dock bookmarks.
+subprocess.run(
+    ["defaults", "write", domain, "persistent-apps", "-array"]
+    + [plistlib.dumps(tile).decode() for tile in tiles],
+    check=True,
+)
+print("changed")
+PY
+)"
+
+if [[ "$changed" == "changed" ]]; then
+  killall -TERM -u "$(id -un)" Dock 2>/dev/null || true
+  echo "Pinned Emacs Client to the Dock."
+fi
+{{ end -}}
