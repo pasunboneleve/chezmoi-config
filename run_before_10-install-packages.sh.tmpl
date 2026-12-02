@@ -537,14 +537,45 @@ install_emacs_packages
 {{ else if eq .chezmoi.os "darwin" -}}
 if command -v brew >/dev/null 2>&1; then
   export HOMEBREW_NO_INTERACTIVE=1
+  brew_failures=()
+
+  # Homebrew enforces dependencies within each install. Independent requests
+  # continue after a failure so an optional app cannot block machine setup.
+  try_brew() {
+    if brew "$@" </dev/null; then
+      return 0
+    else
+      local status="$?"
+      printf 'WARNING: brew %s failed (exit %s); continuing.\n' "$*" "$status" >&2
+      brew_failures+=("brew $*")
+    fi
+  }
+
+  install_brew_packages() {
+    local kind="$1" package
+    shift
+    for package in "$@"; do
+      try_brew install "$kind" "$package"
+    done
+  }
+
   # emacs-plus provides NS/Cocoa support required for GUI daemon+client workflow
   if brew list --formula emacs &>/dev/null 2>&1; then
-    brew uninstall --ignore-dependencies emacs
+    try_brew uninstall --ignore-dependencies emacs
   fi
-  brew tap zegervdv/zathura
-  # { yes || true; } answers any formula y/n prompts (e.g. new Python version);
-  # the || true prevents a SIGPIPE from yes breaking set -o pipefail.
-  { yes || true; } | brew install \
+  # The tap moved owners. Remove the old alias without forcing removal of
+  # installed formulae; Homebrew's refusal remains visible and non-fatal.
+  installed_taps=""
+  if installed_taps="$(brew tap)"; then
+    if [[ $'\n'"$installed_taps"$'\n' == *$'\nzegervdv/zathura\n'* ]]; then
+      try_brew untap zegervdv/zathura
+    fi
+  else
+    echo "WARNING: Could not list Homebrew taps; continuing." >&2
+    brew_failures+=("brew tap (list)")
+  fi
+  try_brew tap homebrew-zathura/zathura
+  install_brew_packages --formula \
     atuin \
     awscli \
     bash \
@@ -570,10 +601,10 @@ if command -v brew >/dev/null 2>&1; then
     starship \
     zoxide \
     zsh-autosuggestions \
-    zegervdv/zathura/zathura \
-    zegervdv/zathura/zathura-pdf-poppler \
+    homebrew-zathura/zathura/zathura \
+    homebrew-zathura/zathura/zathura-pdf-poppler \
     zsh-syntax-highlighting
-  brew install --cask \
+  install_brew_packages --cask \
     codex \
     font-inconsolata \
     google-chrome \
@@ -585,6 +616,12 @@ if command -v brew >/dev/null 2>&1; then
     shottr \
     stats \
     windows-app
+
+  if [ "${#brew_failures[@]}" -gt 0 ]; then
+    printf '\nWARNING: Homebrew setup is incomplete. Failed requests:\n' >&2
+    printf '  %s\n' "${brew_failures[@]}" >&2
+    echo "Other setup will continue. Fix these requests and rerun chezmoi apply to retry." >&2
+  fi
 fi
 
 install_emacs_packages
