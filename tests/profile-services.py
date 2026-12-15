@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as directory:
             for agent in ('kata', 'roborev'):
                 assert (agent in calls) == (profile == 'personal'), (profile, platform, calls)
             if platform == 'darwin':
-                assert (home / 'Applications/Emacs.app').resolve() == cask_app
+                assert (home / 'Applications/Emacs.app').resolve() == cask_app.resolve()
                 assert not old_config.exists()
                 backups = list(home.glob('.emacs.d.chezmoi-backup.*/config/private-settings.el'))
                 assert backups and all(path.read_text() == 'keep this' for path in backups)
