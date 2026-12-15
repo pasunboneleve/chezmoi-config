@@ -142,7 +142,7 @@ ensure_emacs_config() {
 
   mkdir -p "$(dirname "$config_dir")"
   echo "Cloning Emacs config into $config_dir."
-  git clone git@github.com:pasunboneleve/emacs.d.git "$config_dir"
+  git clone {{ $profile.emacsRepoUrl | quote }} "$config_dir"
 }
 
 install_emacs_packages() {
