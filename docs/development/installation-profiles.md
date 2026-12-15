@@ -62,6 +62,30 @@ userland installer enables all tools installed by that script. Keep
 
 ## Work profile boundaries
 
+### Git transport
+
+SSH remains the default. If the laptop cannot use SSH, select HTTPS locally:
+
+```toml
+[data.profiles.work]
+emacsGitTransport = "https"
+```
+
+This selects the Emacs repository URL for the external checkout and the package
+bootstrap clone. HTTPS access to the private repository still requires working
+Git credentials. No credentials are stored in the profile. To change the
+transport of an existing checkout, update its remote as well:
+
+```sh
+git -C ~/.config/emacs remote set-url origin \
+  https://github.com/pasunboneleve/emacs.d.git
+```
+
+Use the checkout's actual remote name if it differs from `origin`. This option
+does not change the remote of the chezmoi source repository or other Git clones.
+
+### Deployment
+
 - No Bitwarden, Haskell, network tunnels, remote desktop, task trackers,
   review agents, AI applications, skill repositories, or agent configuration.
 - No shared shell configuration, personal Git/GPG settings, desktop remapping,
