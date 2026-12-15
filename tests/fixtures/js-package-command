@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+name="${0##*/}"
+printf '%s|%s|system-ca=%s|insecure=%s\n' "$name" "$*" "${NODE_USE_SYSTEM_CA:-}" "${NODE_TLS_REJECT_UNAUTHORIZED:-}" >> "$PROFILE_TEST_LOG"
+if [[ "$name" == brew && "${JS_TEST_FAIL_BREW:-0}" == 1 ]]; then
+  exit 42
+fi

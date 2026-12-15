@@ -29,11 +29,7 @@ ensure_nvm() {
   . "$NVM_DIR/nvm.sh"
 }
 
-ensure_node() {
-  ensure_nvm
-  nvm install --lts
-  nvm alias default 'lts/*'
-}
+{{ template "js-tools.sh" $profile }}
 
 ensure_rust_toolchain() {
   export PATH="$HOME/.cargo/bin:$PATH"
@@ -52,17 +48,6 @@ ensure_rust_toolchain() {
 
   # shellcheck disable=SC1091
   . "$HOME/.cargo/env"
-}
-
-install_bun_tool() {
-  local executable="$1"
-  local package="$2"
-
-  if command -v "$executable" >/dev/null 2>&1; then
-    return
-  fi
-
-  bun add -g "$package"
 }
 
 install_claude_cli() {
@@ -620,19 +605,15 @@ ensure_gh_extension() {
 
 ensure_node
 
-if ! command -v bun >/dev/null 2>&1; then
-  install_from_script bun https://bun.com/install
-fi
-
 {{ if $profile.installAiTools -}}
-install_bun_tool opencode opencode-ai
-install_bun_tool claude-agent-acp @agentclientprotocol/claude-agent-acp
+install_js_tool opencode opencode-ai opencode
+install_js_tool claude-agent-acp @agentclientprotocol/claude-agent-acp
 {{ end -}}
 {{ if $profile.installBitwarden -}}
-install_bun_tool bw @bitwarden/cli
+install_js_tool bw @bitwarden/cli bitwarden-cli
 {{ end -}}
-install_bun_tool tsc typescript
-install_bun_tool typescript-language-server typescript-language-server
+install_js_tool tsc typescript typescript
+install_js_tool typescript-language-server typescript-language-server typescript-language-server
 
 if ! command -v uv >/dev/null 2>&1; then
   install_from_script uv https://astral.sh/uv/install.sh
