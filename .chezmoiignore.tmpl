@@ -1,7 +1,26 @@
+{{- $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if $profile.restricted }}
+**
+{{ $osPaths := get $profile (printf "%sPaths" .chezmoi.os) | default list -}}
+{{ range concat $profile.paths $osPaths -}}
+{{ $parts := splitList "/" . -}}
+{{ range $index, $_ := $parts -}}
+{{ if gt $index 0 }}!{{ join "/" (slice $parts 0 $index) }}
+{{ end -}}
+{{ end -}}
+!{{ . }}
+{{ end -}}
+{{ end }}
+
 README.md
 AGENTS.md
 docs/
 tests/
+tmp/
+.agents/
+.codex/
+.aws/
+.kata.toml
 
 {{ if ne .chezmoi.os "linux" }}
 .config/xremap/

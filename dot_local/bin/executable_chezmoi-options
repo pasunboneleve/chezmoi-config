@@ -17,8 +17,21 @@ Run these commands from the chezmoi-config repository:
     chezmoi --source . --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
 
 Options:
+  profile           Installation profile: personal (default) or work.
   installPackages    Install operating-system packages. Default: false.
   skipEmacsConfig    Skip the private Emacs checkout and batch setup. Default: false.
+
+Work profile (Emacs only; all other installers and personal configs excluded):
+  chezmoi --source . --override-data '{"profile":"work"}' apply --dry-run --verbose
+  chezmoi --source . --override-data '{"profile":"work"}' apply
+
+Persist the selection with chezmoi edit-config:
+  [data]
+  profile = "work"
+
+Profile defaults and allowed target paths: .chezmoidata.toml
+Local overrides: [data.profiles.work] in the chezmoi config.
+See docs/development/installation-profiles.md for customization and limits.
 USAGE
 }
 

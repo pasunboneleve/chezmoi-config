@@ -1,4 +1,5 @@
-{{- if not (get . "skipEmacsConfig") }}
+{{- $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{- if and $profile.emacsConfig (not (get . "skipEmacsConfig")) }}
 [".config/emacs"]
 type = "git-repo"
 url = "git@github.com:pasunboneleve/emacs.d.git"

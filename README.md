@@ -21,7 +21,13 @@ If the source repository already exists:
 chezmoi --source . apply
 ```
 
-Package installation is opt-in:
+For a work machine, select the Emacs-only allowlist with
+`--override-data '{"profile":"work"}'`. See
+[installation profiles](docs/development/installation-profiles.md) for persistent
+selection, local customization, and exclusions. The default `personal` profile
+retains the existing setup.
+
+System package installation in the personal profile is opt-in:
 
 ```sh
 chezmoi --source . --override-data '{"installPackages":true}' apply
@@ -39,7 +45,8 @@ Agent or service users that cannot access the private Emacs config repository
 can skip that external checkout and the Emacs batch setup:
 
 ```sh
-chezmoi --source . --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
+chezmoi --source . \
+  --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
 ```
 
 Installer helper usage is documented in
@@ -65,11 +72,13 @@ OpenAI's latest `chatgpt` RPM on Fedora and the `chatgpt` cask on macOS.
 
 ## Managed Highlights
 
-- `~/.zprofile`, `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, and `~/.bash_profile` managed directly here
+- `~/.zprofile`, `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, and `~/.bash_profile`
+  managed directly here
 - `~/.config/shell` for shared shell settings, functions, and the Markdown template
 - Fedora default login shell set to `zsh`
 - `~/.gitconfig`
-- `~/.codex/config.toml`, with required Codex defaults and MCP server entries preserved without duplication
+- `~/.codex/config.toml`, with required Codex defaults and MCP server entries
+  preserved without duplication
 - `~/.config/ghostty/config`
 - `~/.config/starship.toml`
 - `~/.ghci`
