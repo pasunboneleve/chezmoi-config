@@ -1,0 +1,20 @@
+{{- $name := "personal" -}}
+{{- if hasKey . "profile" -}}
+{{- if not (kindIs "string" .profile) -}}
+{{- fail "Installation profile must be a nonempty string" -}}
+{{- end -}}
+{{- $name = .profile -}}
+{{- end -}}
+{{- if not (hasKey .profiles $name) -}}
+{{- fail (printf "Unknown installation profile %q; choose personal or work, or define data.profiles.%s" $name $name) -}}
+{{- end -}}
+{{- $profile := index .profiles $name -}}
+{{- if not (hasKey $profile "restricted") -}}
+{{- fail (printf "Installation profile %q must define restricted" $name) -}}
+{{- end -}}
+{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" -}}
+{{- if not (kindIs "bool" (get $profile $key)) -}}
+{{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
+{{- end -}}
+{{- end -}}
+{{- $profile | toJson -}}

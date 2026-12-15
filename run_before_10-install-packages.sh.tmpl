@@ -8,7 +8,8 @@ echo "Skipping package installation. Pass --override-data '{\"installPackages\":
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
 
-skip_emacs_config="{{ if get . "skipEmacsConfig" }}1{{ else }}0{{ end }}"
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+skip_emacs_config="{{ if or (not $profile.emacsConfig) (get . "skipEmacsConfig") }}1{{ else }}0{{ end }}"
 
 if [ -n "${NO_COLOR:-}" ]; then
   red=""

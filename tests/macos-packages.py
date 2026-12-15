@@ -14,7 +14,8 @@ with tempfile.TemporaryDirectory() as directory:
     rendered = subprocess.check_output([
         'chezmoi', '--config', str(config), '--source', str(source),
         '--override-data', json.dumps({'chezmoi': {'os': 'darwin'},
-                                      'installPackages': True, 'skipEmacsConfig': True}),
+                                      'installPackages': True, 'skipEmacsConfig': False,
+                                      'profiles': {'personal': {'emacsConfig': False}}}),
         'execute-template', '--file', str(source / 'run_before_10-install-packages.sh.tmpl'),
     ], text=True)
     assert 'install_brew_packages --formula' in rendered, 'must render macOS branch'
