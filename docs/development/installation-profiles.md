@@ -1,122 +1,115 @@
 # Installation profiles
 
-The default `personal` profile retains the full existing setup. The `work`
-profile permits only the editor installer, the options helper, the Emacs
-configuration checkout, its machine policy, and platform-appropriate client launchers.
-Everything else is excluded, including newly added files and installers.
+Both profiles manage your dotfiles, shell setup, prompt, desktop settings,
+ordinary developer tools, and Emacs daemon/client setup. `personal` is the
+default. `work` excludes the named personal, AI, agent and remote-access tools.
+It keeps Starship, Atuin, Carapace, zoxide, editors, runtimes, formatters and
+language servers.
 
 ## Select a profile
 
-From the repository, preview and apply the work profile:
-
-```sh
-chezmoi --source . --override-data '{"profile":"work"}' apply --dry-run --verbose
-chezmoi --source . --override-data '{"profile":"work"}' apply
-```
-
-To persist the selection, run `chezmoi edit-config` and merge this into the
-existing configuration; do not create a second `[data]` table:
+Run `chezmoi edit-config` and merge this into the existing configuration:
 
 ```toml
 [data]
 profile = "work"
 ```
 
-Subsequent applies and updates use that profile. Without `--source .`, commands
-use the source directory configured for that machine. An unknown profile fails
-instead of falling back to the personal setup.
+From a repository checkout, preview and apply:
+
+```sh
+chezmoi --source . apply --dry-run --verbose
+chezmoi --source . apply
+```
+
+The selection persists for future applies and updates. `installPackages = true`
+still opts into bulk system packages; the work exclusions filter that installer
+too. Userland tool installers run normally. The work profile also installs
+Emacs if it is missing, using an existing package manager.
 
 ## Customize locally
 
-Repository defaults live in [.chezmoidata.toml](../../.chezmoidata.toml).
-Override individual settings in the machine's config, for example:
+Defaults live in [.chezmoidata.toml](../../.chezmoidata.toml). Each switch below
+defaults to `true` in `personal` and `false` in `work`:
+
+| Switch | Controls |
+| --- | --- |
+| `installAiTools` | AI CLIs, desktop apps, adapters, skill evaluation and agent configuration |
+| `installBitwarden` | Password-manager CLI and desktop installation |
+| `installHaskell` | Haskell bootstrap, shell integration and editor provisioning |
+| `installCloudflared` | Tunnel package and repository setup |
+| `installTailscale` | Network package, repository setup and service activation |
+| `installRemoteDesktop` | Remote desktop clients |
+| `installKata` | CLI, service definitions and service activation |
+| `installRoborev` | CLI, configuration, service definitions and activation |
+| `installBeads` | Agent task-tracking CLI |
+
+Override individual settings without editing the repository:
 
 ```toml
 [data.profiles.work]
 installEmacs = false # Keep an employer-provided editor installation.
-emacsConfig = false # Keep an independently managed editor configuration.
-emacsToolInstallation = false # Prevent editor-driven executable installs.
-emacsPrivateConfig = false # Skip encrypted personal init files and GPG key setup.
-```
-
-`paths`, `linuxPaths`, and `darwinPaths` are allowlists of destination paths,
-without chezmoi source attributes such as `dot_`, `executable_`, or `run_before_`.
-Parent directories are included automatically. Overriding a list replaces it;
-copy the existing entries before adding approved files. For example:
-
-```toml
-[data.profiles.work]
-paths = [
-  "18-install-emacs.sh",
-  ".local/bin/chezmoi-options",
-  ".config/emacs",
-  ".config/emacs-machine.el",
-  ".config/flake8",
-]
-```
-
-Audit a script before allowing its target: allowing the bulk package or
-userland installer enables all tools installed by that script. Keep
-`restricted = true` for an allowlist. Custom profiles may be defined under
-`[data.profiles.NAME]` with the same fields, then selected with `profile`.
-
-## Work profile boundaries
-
-### Git transport
-
-SSH remains the default. If the laptop cannot use SSH, select HTTPS locally:
-
-```toml
-[data.profiles.work]
+installRemoteDesktop = true # Enable only if approved for this machine.
 emacsGitTransport = "https"
 ```
 
-This selects the Emacs repository URL for the external checkout and the package
-bootstrap clone. HTTPS access to the private repository still requires working
-Git credentials. No credentials are stored in the profile. To change the
-transport of an existing checkout, update its remote as well:
+The private Emacs checkout, ordinary executable provisioning, and personal
+encrypted editor settings remain enabled. Its AI, communication and music
+modules are removed in the editor repository. The generated machine policy
+blocks Haskell provisioning specifically, leaving other language tools usable.
+It is read from `~/.config/emacs-machine.el`; restart Emacs after changing it.
+
+`emacsConfig = false` or legacy `skipEmacsConfig = true` skips the private editor
+checkout and batch setup. `emacsToolInstallation = false` disables all
+editor-driven executable provisioning if deliberately chosen;
+`emacsPrivateConfig = false` skips personal encrypted startup files and key setup.
+
+If you copied the old Emacs-only profile settings into your local configuration,
+remove `restricted = true` and any blanket disabling overrides to use the current
+work defaults. Optional custom allowlists remain available through
+`restricted = true` and the `paths`, `linuxPaths`, and `darwinPaths` lists;
+neither standard profile uses one. Lists contain destination paths, without
+source attributes such as `dot_` or `run_before_`, and replace inherited lists.
+
+## Git transport
+
+SSH remains the default. Set `emacsGitTransport = "https"` in
+`[data.profiles.work]` when SSH is unavailable. This selects the Emacs repository
+URL for the external checkout. Private HTTPS access still
+requires Git credentials. For an existing checkout, update its remote as well:
 
 ```sh
 git -C ~/.config/emacs remote set-url origin \
   https://github.com/pasunboneleve/emacs.d.git
 ```
 
-Use the checkout's actual remote name if it differs from `origin`. This option
-does not change the remote of the chezmoi source repository or other Git clones.
+Use the actual remote name if it differs from `origin`. This does not alter
+the chezmoi source repository's remote or other Git clones.
 
-### Deployment
+Editor package initialization runs after dotfile deployment, so even a first
+apply or profile switch uses the newly written machine policy. The external
+checkout owns repository synchronization; the system installer does not clone
+or initialize it separately.
 
-- No Bitwarden, Haskell, network tunnels, remote desktop, task trackers,
-  review agents, AI applications, skill repositories, or agent configuration.
-- No shared shell configuration, personal Git/GPG settings, desktop remapping,
-  system services, or login agents. Existing shells and settings are preserved.
-- `installPackages = true` does not bypass the allowlist. The bulk installer
-  remains excluded. The standalone editor installer installs only the `emacs`
-  package on Linux or the GUI-capable `emacs-app` cask on macOS, using an existing
-  package manager. It does not install a package manager or login services.
-- The Emacs configuration remains a Git checkout. Use this profile only after
-  the companion Emacs change removing AI integrations and encrypted communication
-  and music playback has merged into that repository's default branch.
-  The machine policy disables editor-driven executable installation (including
-  Haskell tools) and encrypted personal init files. Configured editor packages
-  are still installed. Policy is always read from `~/.config/emacs-machine.el`,
-  matching this repository's deployment, even if `XDG_CONFIG_HOME` is set.
-- `skipEmacsConfig = true` also suppresses the external checkout. Profile
-  `emacsConfig = false` suppresses it regardless of that legacy option.
+## Existing installations
 
-Selecting a profile does not uninstall existing tools, stop existing services,
-or delete old files. Review an already provisioned laptop separately. The
-allowlist controls this repository's deployment, not the employer's authorization
-of every transitive dependency in the editor configuration.
+Exclusions prevent installation and activation. They do not uninstall existing
+tools, stop already running services or delete old files. Dotfiles for excluded
+agents are not deployed. Shared shell files omit AI/Haskell-specific paths and
+completions when their switches are off.
 
-Applying `personal` writes an enabling machine policy again. The editor reads
-policy in a fresh session. Other ignored files and services are not cleaned up
-when switching profiles.
+Emacs service activation remains enabled in both profiles. On macOS its app
+can come from Emacs Plus or the standalone cask; the client and Dock setup remain
+managed. Other approved desktop and shell settings are preserved too.
+If `~/.emacs.d` would shadow the managed checkout, macOS setup moves it into a
+uniquely named `~/.emacs.d.chezmoi-backup.*/config` directory instead of
+deleting it.
 
 ## Validation
 
 ```sh
 python3 tests/installation-profiles.py
+python3 tests/profile-services.py
 python3 tests/macos-packages.py
 bash tests/shell-smoke.sh
 ```

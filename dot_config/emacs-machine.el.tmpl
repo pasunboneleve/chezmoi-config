@@ -1,4 +1,16 @@
 ;;; emacs-machine.el --- Machine provisioning policy -*- lexical-binding: t; -*-
 {{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+(defvar be/allow-tool-installation t)
 (setq be/allow-tool-installation {{ if $profile.emacsToolInstallation }}t{{ else }}nil{{ end }}
       be/allow-private-config {{ if $profile.emacsPrivateConfig }}t{{ else }}nil{{ end }})
+{{ if not $profile.installHaskell }}
+(defun be/profile-without-haskell-installation (function executable &rest arguments)
+  "Apply FUNCTION to EXECUTABLE without provisioning excluded Haskell tools."
+  (let* ((name (if (symbolp executable) (symbol-name executable) executable))
+         (be/allow-tool-installation
+          (and be/allow-tool-installation
+               (not (member name '("hx" "hxs" "bhc" "ghcup" "ghc" "cabal" "stack"
+                                   "haskell-language-server-wrapper" "fourmolu" "@ghcup"))))))
+    (apply function executable arguments)))
+(advice-add 'be/ensure-tool :around #'be/profile-without-haskell-installation)
+{{ end }}

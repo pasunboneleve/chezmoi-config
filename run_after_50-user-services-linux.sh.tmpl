@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 {{ if eq .chezmoi.os "linux" -}}
 export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
@@ -41,8 +42,12 @@ if command -v systemctl >/dev/null 2>&1; then
   enable_service sync-gtk-theme-to-gnome.service gsettings restart
   enable_service emacs.service emacs
   enable_service xremap.service xremap-gnome
+  {{ if $profile.installKata -}}
   enable_service kata.service kata
+  {{ end -}}
+  {{ if $profile.installRoborev -}}
   enable_service roborev.service roborev
+  {{ end -}}
 else
   echo "Skipping user services: systemctl is not installed."
 fi

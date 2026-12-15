@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 {{ if eq .chezmoi.os "darwin" -}}
 configure_rectangle() {
@@ -63,23 +64,27 @@ enable_launchagent() {
 
 link_emacs_app() {
   local emacs_app
-  if ! emacs_app="$(find_emacs_plus_app)"; then
+  if ! emacs_app="$(find_emacs_app)"; then
     echo "WARNING: Emacs Plus app is unavailable." >&2
     return 1
   fi
 
   mkdir -p "$HOME/Applications"
+  if [[ "$emacs_app" == "$HOME/Applications/Emacs.app" ]]; then
+    return
+  fi
   ln -sfn "$emacs_app" "$HOME/Applications/Emacs.app" || return 1
   echo "Linked $emacs_app to ~/Applications/Emacs.app"
 }
 
-remove_stale_emacs_user_dir() {
+preserve_legacy_emacs_user_dir() {
   # Emacs uses ~/.config/emacs as user-emacs-directory only when ~/.emacs.d is absent.
-  # Remove the stale ~/.emacs.d if the real config is already in ~/.config/emacs.
-  # Generated content (elpaca, eln-cache) is recreated on next Emacs startup.
+  # Move the previous directory aside without discarding private files or caches.
   if [ -d "$HOME/.emacs.d" ] && [ -d "$HOME/.config/emacs/.git" ]; then
-    echo "Removing stale ~/.emacs.d so Emacs uses ~/.config/emacs as user-emacs-directory."
-    rm -rf "$HOME/.emacs.d"
+    local backup
+    backup="$(mktemp -d "$HOME/.emacs.d.chezmoi-backup.XXXXXXXX")"
+    mv "$HOME/.emacs.d" "$backup/config"
+    echo "Preserved ~/.emacs.d in $backup/config so Emacs uses ~/.config/emacs."
   fi
 }
 
@@ -118,13 +123,17 @@ if ! link_zathura_pdf_plugin; then
   echo "WARNING: Zathura PDF plugin setup is incomplete." >&2
 fi
 if link_emacs_app; then
-  remove_stale_emacs_user_dir
+  preserve_legacy_emacs_user_dir
   copy_emacs_icon
   register_apps
   enable_launchagent gnu.emacs.daemon
 else
   echo "WARNING: Emacs GUI and daemon setup is incomplete." >&2
 fi
+{{ if $profile.installKata -}}
 enable_launchagent go.kenn.kata.daemon kata
+{{ end -}}
+{{ if $profile.installRoborev -}}
 enable_launchagent io.roborev.daemon roborev
+{{ end -}}
 {{ end -}}
