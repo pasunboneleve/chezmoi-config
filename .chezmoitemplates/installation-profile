@@ -17,4 +17,13 @@
 {{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
 {{- end -}}
 {{- end -}}
+{{- $transport := get $profile "emacsGitTransport" | default "ssh" -}}
+{{- if not (has $transport (list "ssh" "https")) -}}
+{{- fail "emacsGitTransport must be ssh or https" -}}
+{{- end -}}
+{{- $url := "git@github.com:pasunboneleve/emacs.d.git" -}}
+{{- if eq $transport "https" -}}
+{{- $url = "https://github.com/pasunboneleve/emacs.d.git" -}}
+{{- end -}}
+{{- $_ := set $profile "emacsRepoUrl" $url -}}
 {{- $profile | toJson -}}

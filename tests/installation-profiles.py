@@ -60,6 +60,16 @@ with tempfile.TemporaryDirectory() as directory:
     assert {'22-install-userland-tools.sh', '21-install-ghcup.sh', '.gitconfig'} <= personal
     policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl')).stdout
     assert 'be/allow-tool-installation t' in policy and 'be/allow-private-config t' in policy
+    for profile in ('personal', 'work'):
+        for transport, url in (('ssh', 'git@github.com:pasunboneleve/emacs.d.git'),
+                               ('https', 'https://github.com/pasunboneleve/emacs.d.git')):
+            selection = {'profile': profile, 'installPackages': True,
+                         'profiles': {profile: {'emacsGitTransport': transport}}}
+            external = run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml'), data=selection).stdout
+            assert f'url = "{url}"' in external
+            bootstrap = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=selection).stdout
+            assert f'git clone "{url}" "$config_dir"' in bootstrap
+    assert run('managed', data={'profiles': {'personal': {'emacsGitTransport': 'ftp'}}}, check=False).returncode != 0
     assert not any(path.startswith(('tmp/', '.agents/', '.codex/', '.aws/')) for path in personal)
     legacy = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'),
                  data={'installPackages': True, 'skipEmacsConfig': True}).stdout
