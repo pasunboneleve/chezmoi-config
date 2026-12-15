@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if $profile.installEmacs -}}
+# Install only the editor; its configuration is a separate external checkout.
+if command -v emacs >/dev/null 2>&1; then
+  echo "Emacs is already installed."
+{{ if eq .chezmoi.os "darwin" -}}
+elif command -v brew >/dev/null 2>&1; then
+  brew install --cask emacs-app
+{{ else -}}
+elif command -v dnf >/dev/null 2>&1; then
+  sudo dnf install -y emacs
+elif command -v apt-get >/dev/null 2>&1; then
+  sudo apt-get install -y emacs
+{{ end -}}
+else
+  echo "Install Emacs using your approved package manager, then rerun chezmoi." >&2
+  exit 1
+fi
+{{ else -}}
+echo "Skipping standalone Emacs installation for this profile."
+{{ end -}}

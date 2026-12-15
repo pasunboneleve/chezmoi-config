@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+printf '%s %s\n' "${0##*/}" "$*" >> "$PROFILE_TEST_LOG"

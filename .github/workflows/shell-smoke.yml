@@ -39,6 +39,8 @@ jobs:
         run: brew install bash chezmoi
       - name: Test shell startup and integrations
         run: bash tests/shell-smoke.sh --install-tools
+      - name: Test installation profiles without installing packages
+        run: python3 tests/installation-profiles.py
       - name: Test Bash completion without Carapace
         if: runner.os == 'Linux'
         run: bash tests/shell-smoke.sh --check-bash-completion

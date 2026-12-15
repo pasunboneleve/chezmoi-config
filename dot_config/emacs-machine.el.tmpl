@@ -1,0 +1,4 @@
+;;; emacs-machine.el --- Machine provisioning policy -*- lexical-binding: t; -*-
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+(setq be/allow-tool-installation {{ if $profile.emacsToolInstallation }}t{{ else }}nil{{ end }}
+      be/allow-private-config {{ if $profile.emacsPrivateConfig }}t{{ else }}nil{{ end }})

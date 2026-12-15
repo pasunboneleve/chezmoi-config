@@ -1,0 +1,25 @@
+[profiles.personal]
+restricted = false
+installEmacs = false
+emacsConfig = true
+emacsToolInstallation = true
+emacsPrivateConfig = true
+paths = []
+
+# Work is an allowlist: new source files and installers are excluded by default.
+[profiles.work]
+restricted = true
+installEmacs = true
+emacsConfig = true
+emacsToolInstallation = false
+emacsPrivateConfig = false
+paths = [
+  "18-install-emacs.sh",
+  ".local/bin/chezmoi-options",
+  ".config/emacs",
+  ".config/emacs-machine.el",
+]
+linuxPaths = [
+  ".local/share/applications/emacs-client.desktop",
+]
+darwinPaths = []
