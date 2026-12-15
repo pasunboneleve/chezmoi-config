@@ -36,7 +36,6 @@ defaults to `true` in `personal` and `false` in `work`:
 | --- | --- |
 | `installAiTools` | AI CLIs, desktop apps, adapters, skill evaluation and agent configuration |
 | `installBitwarden` | Password-manager CLI and desktop installation |
-| `installHaskell` | Haskell bootstrap, shell integration and editor provisioning |
 | `installCloudflared` | Tunnel package and repository setup |
 | `installTailscale` | Network package, repository setup and service activation |
 | `installRemoteDesktop` | Remote desktop clients |
@@ -56,8 +55,40 @@ emacsGitTransport = "https"
 The private Emacs checkout, ordinary executable provisioning, and personal
 encrypted editor settings remain enabled. Its AI, communication and music
 modules are removed in the editor repository. The generated machine policy
-blocks Haskell provisioning specifically, leaving other language tools usable.
+allows first-use language tooling, including Haskell and Scala.
 It is read from `~/.config/emacs-machine.el`; restart Emacs after changing it.
+
+### Haskell on first use
+
+`installHaskell = true` is the default in both profiles. Emacs can provision
+Haskell tools when a Haskell file or command needs them, like Scala support.
+This requires `emacsToolInstallation = true`, which is also the default.
+Normal applies omit the eager hx and GHCup installers because
+`bootstrapHaskell = false` in both profiles. Set it to `true` only for eager
+installation. Setting `installHaskell = false` still blocks both eager and
+editor-driven provisioning. Remove an older local `installHaskell = false`
+override if you now want first-use behavior.
+
+### Machine-provided JavaScript tools and certificate trust
+
+Work defaults to `preferBrew = true`. JavaScript tool installation uses the
+machine's configured Homebrew for Node, TypeScript and its language server when
+available. It does not add a tap or override Homebrew's configured repositories.
+Existing executables are reused. A Homebrew failure is reported rather than
+silently switching package sources. Bun is installed lazily only if needed for
+a package without a Homebrew route, using configured Homebrew when available.
+
+Work also defaults to `useSystemCa = true`, exporting `NODE_USE_SYSTEM_CA=1` in
+the shared shell environment and installer. Bun and supported Node versions
+then use certificates already trusted by the OS. Certificate verification
+remains enabled. No certificate is imported or manually managed by chezmoi.
+If the required issuer is absent from the OS trust store, use the employer's
+configured package source or ask IT to correct the machine's trusted store.
+
+Personal keeps its existing nvm/Bun preference and trust defaults. Override
+`preferBrew` or `useSystemCa` under `[data.profiles.work]` or the personal profile
+to match a machine. Existing Bun registry settings and trusted CA environment
+variables are preserved; no public registry is forced.
 
 `emacsConfig = false` or legacy `skipEmacsConfig = true` skips the private editor
 checkout and batch setup. `emacsToolInstallation = false` disables all
@@ -111,5 +142,7 @@ deleting it.
 python3 tests/installation-profiles.py
 python3 tests/profile-services.py
 python3 tests/macos-packages.py
+python3 tests/js-tools.py
+python3 tests/bun-trust.py
 bash tests/shell-smoke.sh
 ```

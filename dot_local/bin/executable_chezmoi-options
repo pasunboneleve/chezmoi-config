@@ -32,6 +32,10 @@ Persist the selection with chezmoi edit-config:
 Profile defaults and individual installation switches: .chezmoidata.toml
 Local overrides: [data.profiles.work] in the chezmoi config.
 Use emacsGitTransport = "https" there when SSH cloning is unavailable.
+Haskell is on demand. Set installHaskell = false to forbid editor provisioning,
+or bootstrapHaskell = true to enable eager hx/GHCup installation.
+Work prefers configured Homebrew for JavaScript tools and uses system CA trust.
+Overrides: preferBrew and useSystemCa.
 See docs/development/installation-profiles.md for customization and limits.
 USAGE
 }

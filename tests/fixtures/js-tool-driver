@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ensure_nvm() { printf 'ensure_nvm\n' >> "$PROFILE_TEST_LOG"; }
+nvm() { printf 'nvm %s\n' "$*" >> "$PROFILE_TEST_LOG"; }
+install_from_script() { printf 'unexpected installer %s\n' "$*" >&2; return 91; }
+source "$JS_HELPERS_FILE"
+if [[ "$1" == node ]]; then
+  ensure_node
+else
+  shift
+  install_js_tool "$@"
+fi

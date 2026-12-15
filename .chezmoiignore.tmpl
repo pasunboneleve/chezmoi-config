@@ -22,7 +22,7 @@ tmp/
 .aws/
 .kata.toml
 
-{{ if not $profile.installHaskell }}
+{{ if not (and $profile.installHaskell $profile.bootstrapHaskell) }}
 20-install-hx.sh
 21-install-ghcup.sh
 {{ end }}
