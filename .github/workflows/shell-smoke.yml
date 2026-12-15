@@ -37,12 +37,22 @@ jobs:
       - name: Install test dependencies on macOS
         if: runner.os == 'macOS'
         run: brew install bash chezmoi emacs coreutils
+      - name: Install Bun for certificate regression tests
+        run: |
+          set -euo pipefail
+          curl -fsSL https://bun.com/install | bash
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
       - name: Test shell startup and integrations
         run: bash tests/shell-smoke.sh --install-tools
       - name: Test installation profiles without installing packages
         run: python3 tests/installation-profiles.py
       - name: Test profile service selection without starting services
         run: python3 tests/profile-services.py
+      - name: Test JavaScript package selection and TLS verification
+        run: |
+          set -euo pipefail
+          python3 tests/js-tools.py
+          python3 tests/bun-trust.py
       - name: Test Bash completion without Carapace
         if: runner.os == 'Linux'
         run: bash tests/shell-smoke.sh --check-bash-completion

@@ -18,9 +18,9 @@ system packages.
 Userland installers that do not need system package-manager privileges belong
 in normal `run_after_*` hooks. In particular,
 [`run_after_21-install-ghcup.sh.tmpl`](../../run_after_21-install-ghcup.sh.tmpl)
-owns Haskell tools through GHCup, and
+owns optional eager Haskell tools through GHCup, and
 [`run_after_22-install-userland-tools.sh.tmpl`](../../run_after_22-install-userland-tools.sh.tmpl)
-owns Node through nvm, Rust through rustup, prebuilt release binaries,
+owns Node through the configured provider, Rust through rustup, prebuilt binaries,
 Go/Cargo/Bun/uv-installed CLIs, and remote script installers such as Roborev and
 Beads.
 
@@ -174,7 +174,8 @@ The batch hook supports these resource controls:
 
 The editor configuration can refine its own concurrency settings during init.
 Set `emacsToolInstallation = false` to disable editor-driven executable installs,
-or use the work profile's targeted Haskell exclusion while retaining other tools.
+or set `installHaskell = false` for a targeted Haskell exclusion. Haskell and
+Scala tooling otherwise provision on first use; eager Haskell hooks are opt-in.
 See [installation-profiles.md](installation-profiles.md) for machine overrides.
 
 Set `skipEmacsConfig` to skip both checkout and batch initialization:

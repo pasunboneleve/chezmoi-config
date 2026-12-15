@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert not forbidden & managed, (platform, forbidden & managed)
         policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl'), data=data).stdout
         assert 'be/allow-tool-installation t' in policy and 'be/allow-private-config t' in policy
-        assert 'be/profile-without-haskell-installation' in policy
+        assert 'be/profile-without-haskell-installation' not in policy
         policy_path = work / 'emacs-machine.el'
         policy_path.write_text(policy)
         subprocess.run(['emacs', '-Q', '--batch', '-l', str(source / 'tests/fixtures/emacs-profile-policy.el')],
@@ -72,12 +72,13 @@ with tempfile.TemporaryDirectory() as directory:
             assert call in userland.splitlines()
         for call in ('install_kata', 'install_skilpel', 'install_codex_acp', 'install_antigravity', 'install_claude_cli'):
             assert call not in userland.splitlines()
-        for call in ('install_bun_tool bw @bitwarden/cli', 'install_bun_tool opencode opencode-ai',
+        for call in ('install_js_tool bw @bitwarden/cli bitwarden-cli', 'install_js_tool opencode opencode-ai opencode',
                      '  install_from_script roborev https://roborev.io/install.sh',
                      '  install_from_script beads https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh'):
             assert call not in userland.splitlines()
         env_source = run('execute-template', '--file', str(checkout / 'dot_config/shell/env.tmpl'), data=data).stdout
-        assert '.grok' not in env_source and '.lmstudio' not in env_source and '.ghcup' not in env_source
+        assert '.grok' not in env_source and '.lmstudio' not in env_source
+        assert 'export NODE_USE_SYSTEM_CA=1' in env_source
         script = run('execute-template', '--file', str(checkout / 'run_before_18-install-emacs.sh.tmpl'),
                      data=data).stdout
         rendered = work / 'install.sh'
@@ -94,7 +95,17 @@ with tempfile.TemporaryDirectory() as directory:
     assert not run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml')).stdout.strip()
     config.write_text('')
     personal = set(run('managed').stdout.splitlines())
-    assert {'22-install-userland-tools.sh', '21-install-ghcup.sh', '.gitconfig'} <= personal
+    assert {'22-install-userland-tools.sh', '.gitconfig'} <= personal
+    assert '21-install-ghcup.sh' not in personal and '20-install-hx.sh' not in personal
+    eager = set(run('managed', data={'profile': 'work', 'profiles': {'work': {'bootstrapHaskell': True}}}).stdout.splitlines())
+    assert {'20-install-hx.sh', '21-install-ghcup.sh'} <= eager
+    blocked = {'profile': 'work', 'profiles': {'work': {'installHaskell': False, 'bootstrapHaskell': True}}}
+    blocked_paths = set(run('managed', data=blocked).stdout.splitlines())
+    assert not {'20-install-hx.sh', '21-install-ghcup.sh'} & blocked_paths
+    blocked_policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl'), data=blocked).stdout
+    policy_path.write_text(blocked_policy)
+    subprocess.run(['emacs', '-Q', '--batch', '-l', str(source / 'tests/fixtures/emacs-profile-policy.el')],
+                   env=dict(os.environ, PROFILE_POLICY_FILE=str(policy_path), PROFILE_EXPECT_HASKELL='blocked'), check=True)
     policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl')).stdout
     assert 'be/allow-tool-installation t' in policy and 'be/allow-private-config t' in policy
     for profile in ('personal', 'work'):
@@ -166,8 +177,9 @@ with tempfile.TemporaryDirectory() as directory:
         result = subprocess.run([
             'chezmoi', '--config', str(config), '--source', str(mini), '--destination', str(target),
             '--cache', str(work / 'bootstrap-cache'), '--persistent-state', str(work / f'bootstrap-state-{previous_policy}'),
-            '--override-data', '{"profile":"work","installPackages":true,"chezmoi":{"os":"linux"}}', '--no-tty', 'apply'],
+            '--override-data', '{"profile":"work","installPackages":true,"chezmoi":{"os":"linux"},"profiles":{"work":{"installHaskell":false}}}', '--no-tty', 'apply'],
             env=dict(os.environ, HOME=str(target), PROFILE_POLICY_FILE=str(policy_path),
+                     PROFILE_EXPECT_HASKELL='blocked',
                      PROFILE_POLICY_PROBE=str(source / 'tests/fixtures/emacs-profile-policy.el')),
             text=True, capture_output=True)
         assert result.returncode == 0, result.stderr

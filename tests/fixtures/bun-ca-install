@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$BUN_TEST_ENV_FILE"
+exec "$BUN_TEST_BINARY" add --global --dry-run --ignore-scripts \
+  --cache-dir "$BUN_TEST_CACHE" --registry "$BUN_TEST_REGISTRY" fixture-ca-tool

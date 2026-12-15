@@ -1,4 +1,7 @@
 [profiles.personal]
+bootstrapHaskell = false
+preferBrew = false
+useSystemCa = false
 installAiTools = true
 installBitwarden = true
 installHaskell = true
@@ -18,9 +21,12 @@ paths = []
 
 # Work preserves dotfiles and ordinary tools, excluding the named categories.
 [profiles.work]
+bootstrapHaskell = false
+preferBrew = true
+useSystemCa = true
 installAiTools = false
 installBitwarden = false
-installHaskell = false
+installHaskell = true
 installCloudflared = false
 installTailscale = false
 installRemoteDesktop = false
