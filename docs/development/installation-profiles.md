@@ -42,6 +42,9 @@ defaults to `true` in `personal` and `false` in `work`:
 | `installKata` | CLI, service definitions and service activation |
 | `installRoborev` | CLI, configuration, service definitions and activation |
 | `installBeads` | Agent task-tracking CLI |
+| `installRectangle` | macOS window-manager installation, preferences and launch |
+| `installKarabiner` | macOS keyboard-remapper installation and configuration |
+| `gitConfig` | Personal `~/.gitconfig`, including identity and signing settings |
 
 Override individual settings without editing the repository:
 
@@ -49,6 +52,8 @@ Override individual settings without editing the repository:
 [data.profiles.work]
 installEmacs = false # Keep an employer-provided editor installation.
 installRemoteDesktop = true # Enable only if approved for this machine.
+installRectangle = true # Optional; work leaves this disabled.
+installKarabiner = true # Optional; work leaves this disabled.
 emacsGitTransport = "https"
 ```
 
@@ -102,6 +107,44 @@ work defaults. Optional custom allowlists remain available through
 neither standard profile uses one. Lists contain destination paths, without
 source attributes such as `dot_` or `run_before_`, and replace inherited lists.
 
+## macOS desktop apps and terminal
+
+Work leaves Rectangle and Karabiner disabled unless explicitly enabled above.
+The switches filter bulk package installation; enabling a switch does not bypass
+`installPackages = false`. They do not uninstall existing applications or delete
+existing preferences. Work also leaves `~/.gitconfig` unmanaged so you can keep
+your work identity. Other dotfiles remain managed. Remove any temporary blanket
+`.gitconfig` or Karabiner ignore lines you added locally if you later opt in.
+
+Ghostty is the terminal in the macOS cask list, and its configuration is managed
+at `~/.config/ghostty/config`. iTerm is not installed by this repository.
+To install only the terminal with the machine's configured Homebrew:
+
+```sh
+brew install --cask ghostty
+```
+
+The Emacs Client app prefers `emacsclient` bundled with the linked GUI Emacs app,
+then falls back to command-line locations. It requests a native Cocoa frame
+explicitly, including when launched without a terminal or with an X display set.
+The LaunchAgent starts Emacs with `--init-directory ~/.config/emacs`.
+A terminal client can connect to a server that was started separately; inspect
+that server before restarting anything:
+
+```sh
+emacsclient --eval '(list user-emacs-directory user-init-file
+                         init-file-had-error (daemonp) (featurep (quote ns)))'
+launchctl print "gui/$(id -u)/gnu.emacs.daemon"
+tail -60 /tmp/emacs-daemon.log
+```
+
+If the server reports another config directory, save your Emacs buffers and exit
+that server with `M-x save-buffers-kill-emacs`. Then start the managed daemon:
+
+```sh
+launchctl kickstart "gui/$(id -u)/gnu.emacs.daemon"
+```
+
 ## Git transport
 
 SSH remains the default. Set `emacsGitTransport = "https"` in
@@ -141,6 +184,7 @@ deleting it.
 ```sh
 python3 tests/installation-profiles.py
 python3 tests/profile-services.py
+python3 tests/macos-emacs-client.py
 python3 tests/macos-packages.py
 python3 tests/js-tools.py
 python3 tests/bun-trust.py

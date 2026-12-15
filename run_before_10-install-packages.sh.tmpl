@@ -454,8 +454,10 @@ if command -v brew >/dev/null 2>&1; then
     google-cloud-sdk \
 {{ if $profile.installAiTools }}    chatgpt \
 {{ end -}}
-    karabiner-elements \
-    rectangle \
+{{ if $profile.installKarabiner }}    karabiner-elements \
+{{ end -}}
+{{ if $profile.installRectangle }}    rectangle \
+{{ end -}}
     shottr \
 {{ if $profile.installRemoteDesktop }}    windows-app \
 {{ end }}    stats

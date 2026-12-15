@@ -3,6 +3,7 @@ set -euo pipefail
 {{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 {{ if eq .chezmoi.os "darwin" -}}
+{{ if $profile.installRectangle -}}
 configure_rectangle() {
   if ! [ -d "/Applications/Rectangle.app" ]; then
     echo "Rectangle is not installed, skipping configuration."
@@ -32,6 +33,7 @@ configure_rectangle() {
   open -ga Rectangle
   echo "Rectangle configured and launched."
 }
+{{ end -}}
 
 enable_launchagent() {
   local label="$1"
@@ -118,7 +120,9 @@ link_zathura_pdf_plugin() {
     ln -sfn "$prefix/libpdf-poppler.dylib" "$plugins/libpdf-poppler.dylib"
 }
 
+{{ if $profile.installRectangle -}}
 configure_rectangle
+{{ end -}}
 if ! link_zathura_pdf_plugin; then
   echo "WARNING: Zathura PDF plugin setup is incomplete." >&2
 fi

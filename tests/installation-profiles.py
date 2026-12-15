@@ -36,8 +36,8 @@ with tempfile.TemporaryDirectory() as directory:
         required = {'.config/emacs', '.config/emacs-machine.el', '.local/bin/chezmoi-options',
                     '18-install-emacs.sh', '19-install-shell-tools.sh', '22-install-userland-tools.sh',
                     '.bashrc', '.zshrc', '.config/starship.toml', '.config/shell/env',
-                    '.gitconfig', '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
-        forbidden = {'20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
+                    '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
+        forbidden = {'.gitconfig', '.config/karabiner/karabiner.json', '20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
                      '.local/bin/install-codex-latest', '.local/bin/enforce-agent-configs',
                      '.claude/settings.json', '.config/systemd/user/kata.service',
                      '.config/systemd/user/roborev.service',
@@ -86,6 +86,20 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run(['bash', '-n', str(rendered)], check=True)
         assert 'git@github.com:pasunboneleve/emacs.d.git' in run(
             'execute-template', '--file', str(checkout / '.chezmoiexternal.toml'), data=data).stdout
+
+    # Work opt-ins restore only the requested desktop tools and Git identity.
+    desktop = {'profile': 'work', 'installPackages': True, 'chezmoi': {'os': 'darwin'},
+               'profiles': {'work': {'installRectangle': True, 'installKarabiner': True, 'gitConfig': True}}}
+    managed = set(run('managed', data=desktop).stdout.splitlines())
+    assert {'.gitconfig', '.config/karabiner/karabiner.json'} <= managed
+    for enabled in (False, True):
+        desktop['profiles']['work'].update(installRectangle=enabled, installKarabiner=enabled)
+        packages = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=desktop).stdout
+        services = run('execute-template', '--file', str(checkout / 'run_after_51-configure-macos.sh.tmpl'), data=desktop).stdout
+        assert ('    rectangle \\' in packages) == enabled
+        assert ('    karabiner-elements \\' in packages) == enabled
+        assert ('configure_rectangle' in services) == enabled
+        assert '    ghostty \\' in packages
 
     # Local customization must work without editing repository defaults.
     config.write_text('[data]\nprofile = "work"\n[data.profiles.work]\n'
