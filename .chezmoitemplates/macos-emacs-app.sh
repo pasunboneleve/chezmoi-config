@@ -10,18 +10,26 @@ stable_emacs_plus_formula() {
   esac
 }
 
-find_emacs_plus_app() {
+find_emacs_app() {
   local formula
   local prefix cellar app
-  command -v brew >/dev/null 2>&1 || return 1
-  formula="$(stable_emacs_plus_formula)" || return 1
-  if prefix="$(brew --prefix "$formula" 2>/dev/null)" &&
-      [[ -x "$prefix/Emacs.app/Contents/MacOS/Emacs" ]]; then
-    printf '%s\n' "$prefix/Emacs.app"
-    return
+  if command -v brew >/dev/null 2>&1 &&
+      formula="$(stable_emacs_plus_formula 2>/dev/null)"; then
+    if prefix="$(brew --prefix "$formula" 2>/dev/null)" &&
+        [[ -x "$prefix/Emacs.app/Contents/MacOS/Emacs" ]]; then
+      printf '%s\n' "$prefix/Emacs.app"
+      return
+    fi
+    if cellar="$(brew --cellar "$formula" 2>/dev/null)"; then
+      for app in "$cellar"/*/Emacs.app; do
+        if [[ -x "$app/Contents/MacOS/Emacs" ]]; then
+          printf '%s\n' "$app"
+          return
+        fi
+      done
+    fi
   fi
-  cellar="$(brew --cellar "$formula" 2>/dev/null)" || return 1
-  for app in "$cellar"/*/Emacs.app; do
+  for app in /Applications/Emacs.app "$HOME/Applications/Emacs.app"; do
     if [[ -x "$app/Contents/MacOS/Emacs" ]]; then
       printf '%s\n' "$app"
       return

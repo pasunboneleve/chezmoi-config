@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check profile selection and fail-closed deployment without real installs."""
+"""Check profile selection, targeted exclusions and editor installation."""
 import json
 import os
 from pathlib import Path
@@ -17,8 +17,8 @@ with tempfile.TemporaryDirectory() as directory:
     checkout = work / 'source'
     shutil.copytree(source, checkout, ignore=shutil.ignore_patterns(
         '.git', 'tmp', '.agents', '.codex', '.aws', '.rumdl_cache'))
-    # Future tools and AI configuration must remain excluded automatically.
-    (checkout / 'run_before_99-unapproved.sh').touch()
+    # Ordinary additions stay available; AI configuration stays excluded.
+    (checkout / 'run_before_99-ordinary-tool.sh').touch()
     (checkout / 'dot_claude').mkdir()
     (checkout / 'dot_claude/settings.json').write_text('{}')
     command = ['chezmoi', '--config', str(config), '--source', str(checkout),
@@ -33,14 +33,51 @@ with tempfile.TemporaryDirectory() as directory:
     for platform in ('linux', 'darwin'):
         data = {'chezmoi': {'os': platform}, 'installPackages': True}
         managed = set(run('managed', data=data).stdout.splitlines())
-        expected = {'.config', '.config/emacs', '.config/emacs-machine.el', '.local', '.local/bin',
-                    '.local/bin/chezmoi-options', '18-install-emacs.sh'}
+        required = {'.config/emacs', '.config/emacs-machine.el', '.local/bin/chezmoi-options',
+                    '18-install-emacs.sh', '19-install-shell-tools.sh', '22-install-userland-tools.sh',
+                    '.bashrc', '.zshrc', '.config/starship.toml', '.config/shell/env',
+                    '.gitconfig', '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
+        forbidden = {'20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
+                     '.local/bin/install-codex-latest', '.local/bin/enforce-agent-configs',
+                     '.claude/settings.json', '.config/systemd/user/kata.service',
+                     '.config/systemd/user/roborev.service',
+                     'Library/LaunchAgents/go.kenn.kata.daemon.plist',
+                     'Library/LaunchAgents/io.roborev.daemon.plist'}
         if platform == 'linux':
-            expected.update({'.local/share', '.local/share/applications',
+            required.update({'.config/systemd/user/emacs.service',
                              '.local/share/applications/emacs-client.desktop'})
-        assert managed == expected, (platform, managed ^ expected)
+        else:
+            required.update({'Library/LaunchAgents/gnu.emacs.daemon.plist',
+                             'Applications/Emacs Client.app/Contents/MacOS/EmacsClient',
+                             '51-configure-macos.sh', '52-pin-emacs-client.sh'})
+        assert required <= managed, (platform, required - managed)
+        assert not forbidden & managed, (platform, forbidden & managed)
         policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl'), data=data).stdout
-        assert 'be/allow-tool-installation nil' in policy and 'be/allow-private-config nil' in policy
+        assert 'be/allow-tool-installation t' in policy and 'be/allow-private-config t' in policy
+        assert 'be/profile-without-haskell-installation' in policy
+        policy_path = work / 'emacs-machine.el'
+        policy_path.write_text(policy)
+        subprocess.run(['emacs', '-Q', '--batch', '-l', str(source / 'tests/fixtures/emacs-profile-policy.el')],
+                       env=dict(os.environ, PROFILE_POLICY_FILE=str(policy_path)), check=True)
+        for template in ('run_before_10-install-packages.sh.tmpl', 'run_after_22-install-userland-tools.sh.tmpl',
+                         'run_after_24-bootstrap-emacs.sh.tmpl',
+                         'run_after_50-user-services-linux.sh.tmpl', 'run_after_51-configure-macos.sh.tmpl',
+                         'dot_config/shell/env.tmpl', 'dot_zshrc.tmpl'):
+            content = run('execute-template', '--file', str(checkout / template), data=data).stdout
+            script = work / 'syntax.sh'
+            script.write_text(content)
+            subprocess.run(['zsh' if template == 'dot_zshrc.tmpl' else 'bash', '-n', str(script)], check=True)
+        userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'), data=data).stdout
+        for call in ('install_jira', 'install_rush', 'install_devloop', 'install_rumdl', 'install_zellij'):
+            assert call in userland.splitlines()
+        for call in ('install_kata', 'install_skilpel', 'install_codex_acp', 'install_antigravity', 'install_claude_cli'):
+            assert call not in userland.splitlines()
+        for call in ('install_bun_tool bw @bitwarden/cli', 'install_bun_tool opencode opencode-ai',
+                     '  install_from_script roborev https://roborev.io/install.sh',
+                     '  install_from_script beads https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh'):
+            assert call not in userland.splitlines()
+        env_source = run('execute-template', '--file', str(checkout / 'dot_config/shell/env.tmpl'), data=data).stdout
+        assert '.grok' not in env_source and '.lmstudio' not in env_source and '.ghcup' not in env_source
         script = run('execute-template', '--file', str(checkout / 'run_before_18-install-emacs.sh.tmpl'),
                      data=data).stdout
         rendered = work / 'install.sh'
@@ -51,7 +88,7 @@ with tempfile.TemporaryDirectory() as directory:
 
     # Local customization must work without editing repository defaults.
     config.write_text('[data]\nprofile = "work"\n[data.profiles.work]\n'
-                      'installEmacs = false\nemacsConfig = false\n'
+                      'restricted = true\ninstallEmacs = false\nemacsConfig = false\n'
                       'paths = [".config/flake8"]\nlinuxPaths = []\ndarwinPaths = []\n')
     assert set(run('managed').stdout.splitlines()) == {'.config', '.config/flake8'}
     assert not run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml')).stdout.strip()
@@ -67,13 +104,16 @@ with tempfile.TemporaryDirectory() as directory:
                          'profiles': {profile: {'emacsGitTransport': transport}}}
             external = run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml'), data=selection).stdout
             assert f'url = "{url}"' in external
-            bootstrap = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=selection).stdout
-            assert f'git clone "{url}" "$config_dir"' in bootstrap
+            packages = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=selection).stdout
+            assert 'git clone' not in packages and 'emacs_args' not in packages
     assert run('managed', data={'profiles': {'personal': {'emacsGitTransport': 'ftp'}}}, check=False).returncode != 0
     assert not any(path.startswith(('tmp/', '.agents/', '.codex/', '.aws/')) for path in personal)
-    legacy = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'),
+    legacy = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
                  data={'installPackages': True, 'skipEmacsConfig': True}).stdout
-    assert 'skip_emacs_config="1"' in legacy
+    assert 'exit 0' in legacy and 'emacs_args' not in legacy
+    disabled = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
+                   data={'installPackages': True, 'profiles': {'personal': {'emacsConfig': False}}}).stdout
+    assert 'exit 0' in disabled and 'emacs_args' not in disabled
     for data in ({'profile': 'wrok'}, {'profile': ''}, {'profile': False},
                  {'profile': 'work', 'profiles': {'work': {'restricted': 'false'}}}):
         assert run('managed', data=data, check=False).returncode != 0
@@ -88,8 +128,10 @@ with tempfile.TemporaryDirectory() as directory:
                               ('dnf', 'sudo dnf install -y emacs'),
                               ('apt-get', 'sudo apt-get install -y emacs'),
                               ('emacs', '')):
-        rendered.write_text(run('execute-template', '--file', str(checkout / 'run_before_18-install-emacs.sh.tmpl'),
-                                data={'chezmoi': {'os': 'darwin' if manager == 'brew' else 'linux'}}).stdout)
+        install_source = run('execute-template', '--file', str(checkout / 'run_before_18-install-emacs.sh.tmpl'),
+                             data={'chezmoi': {'os': 'darwin' if manager == 'brew' else 'linux'}}).stdout
+        install_source = install_source.replace('for app in /Applications/Emacs.app ', 'for app in /nonexistent/Emacs.app ')
+        rendered.write_text(install_source)
         for entry in binary_dir.iterdir():
             entry.unlink()
         for name in (manager, 'sudo'):
@@ -99,8 +141,35 @@ with tempfile.TemporaryDirectory() as directory:
         log.write_text('')
         env = dict(os.environ, HOME=str(home), PATH=str(binary_dir), PROFILE_TEST_LOG=str(log))
         subprocess.run([bash, str(rendered)], env=env, check=True, capture_output=True, text=True)
-        assert log.read_text().strip() == expected
+        calls = [line for line in log.read_text().splitlines() if not line.startswith('brew --repository ')]
+        assert '\n'.join(calls).strip() == expected, calls
     (binary_dir / 'emacs').unlink()
     result = subprocess.run([bash, str(rendered)], env=env, capture_output=True, text=True)
     assert result.returncode != 0 and 'approved package manager' in result.stderr
-print('Installation profiles: Linux/macOS allowlists, defaults, overrides, errors, and Emacs-only install passed')
+
+    # A first apply must deploy the new policy before editor initialization,
+    # whether no previous policy exists or the previous profile disabled tools.
+    mini = work / 'bootstrap-source'
+    (mini / '.chezmoitemplates').mkdir(parents=True)
+    (mini / 'dot_config/emacs').mkdir(parents=True)
+    for path in ('.chezmoidata.toml', '.chezmoitemplates/installation-profile',
+                 'dot_config/emacs-machine.el.tmpl', 'run_after_24-bootstrap-emacs.sh.tmpl'):
+        shutil.copy2(source / path, mini / path)
+    shutil.copy2(source / 'tests/fixtures/emacs-bootstrap-init.el', mini / 'dot_config/emacs/init.el')
+    for previous_policy in (False, True):
+        target = work / f'bootstrap-home-{previous_policy}'
+        target.mkdir()
+        policy_path = target / '.config/emacs-machine.el'
+        if previous_policy:
+            policy_path.parent.mkdir()
+            policy_path.write_text('(setq be/allow-tool-installation nil)\n')
+        result = subprocess.run([
+            'chezmoi', '--config', str(config), '--source', str(mini), '--destination', str(target),
+            '--cache', str(work / 'bootstrap-cache'), '--persistent-state', str(work / f'bootstrap-state-{previous_policy}'),
+            '--override-data', '{"profile":"work","installPackages":true,"chezmoi":{"os":"linux"}}', '--no-tty', 'apply'],
+            env=dict(os.environ, HOME=str(target), PROFILE_POLICY_FILE=str(policy_path),
+                     PROFILE_POLICY_PROBE=str(source / 'tests/fixtures/emacs-profile-policy.el')),
+            text=True, capture_output=True)
+        assert result.returncode == 0, result.stderr
+        assert 'Generated policy preserves ordinary tools' in result.stdout
+print('Installation profiles: dotfiles preserved, targeted exclusions, overrides and editor install passed')

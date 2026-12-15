@@ -1,4 +1,13 @@
 [profiles.personal]
+installAiTools = true
+installBitwarden = true
+installHaskell = true
+installCloudflared = true
+installTailscale = true
+installRemoteDesktop = true
+installKata = true
+installRoborev = true
+installBeads = true
 emacsGitTransport = "ssh"
 restricted = false
 installEmacs = false
@@ -7,21 +16,23 @@ emacsToolInstallation = true
 emacsPrivateConfig = true
 paths = []
 
-# Work is an allowlist: new source files and installers are excluded by default.
+# Work preserves dotfiles and ordinary tools, excluding the named categories.
 [profiles.work]
+installAiTools = false
+installBitwarden = false
+installHaskell = false
+installCloudflared = false
+installTailscale = false
+installRemoteDesktop = false
+installKata = false
+installRoborev = false
+installBeads = false
 emacsGitTransport = "ssh"
-restricted = true
+restricted = false
 installEmacs = true
 emacsConfig = true
-emacsToolInstallation = false
-emacsPrivateConfig = false
-paths = [
-  "18-install-emacs.sh",
-  ".local/bin/chezmoi-options",
-  ".config/emacs",
-  ".config/emacs-machine.el",
-]
-linuxPaths = [
-  ".local/share/applications/emacs-client.desktop",
-]
+emacsToolInstallation = true
+emacsPrivateConfig = true
+paths = []
+linuxPaths = []
 darwinPaths = []

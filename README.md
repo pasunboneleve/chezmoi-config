@@ -21,13 +21,13 @@ If the source repository already exists:
 chezmoi --source . apply
 ```
 
-For a work machine, select the Emacs-only allowlist with
+For a work machine, select the profile with named tool exclusions using
 `--override-data '{"profile":"work"}'`. See
 [installation profiles](docs/development/installation-profiles.md) for persistent
 selection, local customization, and exclusions. The default `personal` profile
 retains the existing setup.
 
-System package installation in the personal profile is opt-in:
+System package installation in either profile is opt-in:
 
 ```sh
 chezmoi --source . --override-data '{"installPackages":true}' apply

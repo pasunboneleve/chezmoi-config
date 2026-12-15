@@ -21,7 +21,7 @@ Options:
   installPackages    Install operating-system packages. Default: false.
   skipEmacsConfig    Skip the private Emacs checkout and batch setup. Default: false.
 
-Work profile (Emacs only; all other installers and personal configs excluded):
+Work profile (dotfiles and ordinary tools retained; named exclusions applied):
   chezmoi --source . --override-data '{"profile":"work"}' apply --dry-run --verbose
   chezmoi --source . --override-data '{"profile":"work"}' apply
 
@@ -29,7 +29,7 @@ Persist the selection with chezmoi edit-config:
   [data]
   profile = "work"
 
-Profile defaults and allowed target paths: .chezmoidata.toml
+Profile defaults and individual installation switches: .chezmoidata.toml
 Local overrides: [data.profiles.work] in the chezmoi config.
 Use emacsGitTransport = "https" there when SSH cloning is unavailable.
 See docs/development/installation-profiles.md for customization and limits.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
 
@@ -623,9 +624,13 @@ if ! command -v bun >/dev/null 2>&1; then
   install_from_script bun https://bun.com/install
 fi
 
+{{ if $profile.installAiTools -}}
 install_bun_tool opencode opencode-ai
 install_bun_tool claude-agent-acp @agentclientprotocol/claude-agent-acp
+{{ end -}}
+{{ if $profile.installBitwarden -}}
 install_bun_tool bw @bitwarden/cli
+{{ end -}}
 install_bun_tool tsc typescript
 install_bun_tool typescript-language-server typescript-language-server
 
@@ -633,9 +638,11 @@ if ! command -v uv >/dev/null 2>&1; then
   install_from_script uv https://astral.sh/uv/install.sh
 fi
 
+{{ if $profile.installRoborev -}}
 if ! command -v roborev >/dev/null 2>&1; then
   install_from_script roborev https://roborev.io/install.sh
 fi
+{{ end -}}
 
 install_kata() {
   local kata_path
@@ -649,13 +656,19 @@ install_kata() {
   rm -f "$HOME/go/bin/kata"
 }
 
+{{ if $profile.installBeads -}}
 if ! command -v bd >/dev/null 2>&1; then
   install_from_script beads https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh
 fi
+{{ end -}}
 
+{{ if $profile.installKata -}}
 install_kata
+{{ end -}}
 install_jira
+{{ if $profile.installAiTools -}}
 install_skilpel
+{{ end -}}
 install_rush
 install_devloop
 install_dress_rehearsal
@@ -683,6 +696,7 @@ if ! command -v register-python-argcomplete >/dev/null 2>&1; then
 fi
 {{ end -}}
 
+{{ if $profile.installAiTools -}}
 {{ if eq .chezmoi.os "linux" -}}
 if [[ ! -x "$HOME/.local/bin/codex" ||
       ! -x "$HOME/.local/bin/codex-code-mode-host" ||
@@ -698,6 +712,7 @@ install_codex_acp
 install_antigravity
 
 install_claude_cli
+{{ end -}}
 
 ensure_gh_extension markdown-preview ssh://git@github.com/yusukebe/gh-markdown-preview.git
 install_icon_fonts
