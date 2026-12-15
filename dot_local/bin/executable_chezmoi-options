@@ -31,6 +31,7 @@ Persist the selection with chezmoi edit-config:
 
 Profile defaults and allowed target paths: .chezmoidata.toml
 Local overrides: [data.profiles.work] in the chezmoi config.
+Use emacsGitTransport = "https" there when SSH cloning is unavailable.
 See docs/development/installation-profiles.md for customization and limits.
 USAGE
 }

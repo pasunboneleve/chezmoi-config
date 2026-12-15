@@ -1,4 +1,5 @@
 [profiles.personal]
+emacsGitTransport = "ssh"
 restricted = false
 installEmacs = false
 emacsConfig = true
@@ -8,6 +9,7 @@ paths = []
 
 # Work is an allowlist: new source files and installers are excluded by default.
 [profiles.work]
+emacsGitTransport = "ssh"
 restricted = true
 installEmacs = true
 emacsConfig = true

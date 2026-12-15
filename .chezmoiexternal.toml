@@ -2,6 +2,6 @@
 {{- if and $profile.emacsConfig (not (get . "skipEmacsConfig")) }}
 [".config/emacs"]
 type = "git-repo"
-url = "git@github.com:pasunboneleve/emacs.d.git"
+url = {{ $profile.emacsRepoUrl | quote }}
 refreshPeriod = "168h"
 {{- end }}
