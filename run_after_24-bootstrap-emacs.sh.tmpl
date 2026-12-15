@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if not (and (get . "installPackages") $profile.emacsConfig (not (get . "skipEmacsConfig"))) -}}
+echo "Skipping Emacs package setup for this apply."
+exit 0
+{{ else -}}
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
+config_dir="$HOME/.config/emacs"
+elpaca_queue_limit="${CHEZMOI_ELPACA_QUEUE_LIMIT:-1}"
+native_disabled="${CHEZMOI_EMACS_BATCH_NATIVE_DISABLED:-1}"
+emacs_batch_timeout="${CHEZMOI_EMACS_BATCH_TIMEOUT:-30m}"
+
+{{ if eq .chezmoi.os "darwin" -}}
+{{ template "macos-emacs-app.sh" . }}
+if ! emacs_app="$(find_emacs_app)"; then
+  echo "No Emacs application was found for package initialization." >&2
+  exit 1
+fi
+emacs_command="$emacs_app/Contents/MacOS/Emacs"
+{{ else -}}
+if ! emacs_command="$(command -v emacs)"; then
+  echo "Emacs is missing; install it with your package manager before bootstrap." >&2
+  exit 1
+fi
+{{ end -}}
+if [[ ! -f "$config_dir/init.el" ]]; then
+  echo "The Emacs external checkout is missing init.el: $config_dir" >&2
+  exit 1
+fi
+if [[ "$elpaca_queue_limit" == *[!0-9]* || -z "$elpaca_queue_limit" ]]; then
+  echo "CHEZMOI_ELPACA_QUEUE_LIMIT must be a number." >&2
+  exit 1
+fi
+if [[ "$native_disabled" != 0 && "$native_disabled" != 1 ]]; then
+  echo "CHEZMOI_EMACS_BATCH_NATIVE_DISABLED must be 0 or 1." >&2
+  exit 1
+fi
+if [[ ! "$emacs_batch_timeout" =~ ^[0-9]+[smhd]?$ ]]; then
+  echo "CHEZMOI_EMACS_BATCH_TIMEOUT must be a timeout value such as 900, 15m, or 1h." >&2
+  exit 1
+fi
+if command -v timeout >/dev/null 2>&1; then
+  timeout_command=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+  timeout_command=gtimeout
+else
+  echo "Emacs batch setup requires timeout or gtimeout." >&2
+  exit 1
+fi
+
+# After-apply execution ensures init.el sees this machine's newly deployed policy.
+emacs_args=(--batch)
+emacs_args+=(--eval "(setq user-emacs-directory (expand-file-name \"~/.config/emacs/\"))")
+emacs_args+=(--eval "(setq elpaca-queue-limit $elpaca_queue_limit)")
+if [[ -f "$config_dir/early-init.el" ]]; then
+  emacs_args+=(--load "$config_dir/early-init.el")
+fi
+emacs_args+=(--load "$config_dir/init.el")
+emacs_args+=(--eval "(elpaca-update-menus)")
+emacs_args+=(--eval "(elpaca-wait)")
+if [[ "$native_disabled" == 1 ]]; then
+  export NATIVE_DISABLED=1
+fi
+"$timeout_command" --foreground "$emacs_batch_timeout" "$emacs_command" "${emacs_args[@]}"
+echo "Emacs batch setup completed."
+{{ end -}}

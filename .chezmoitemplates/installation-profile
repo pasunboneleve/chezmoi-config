@@ -8,11 +8,11 @@
 {{- if not (hasKey .profiles $name) -}}
 {{- fail (printf "Unknown installation profile %q; choose personal or work, or define data.profiles.%s" $name $name) -}}
 {{- end -}}
-{{- $profile := index .profiles $name -}}
+{{- $profile := mergeOverwrite (deepCopy .profiles.personal) (deepCopy (index .profiles $name)) -}}
 {{- if not (hasKey $profile "restricted") -}}
 {{- fail (printf "Installation profile %q must define restricted" $name) -}}
 {{- end -}}
-{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" -}}
+{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" "installAiTools" "installBitwarden" "installHaskell" "installCloudflared" "installTailscale" "installRemoteDesktop" "installKata" "installRoborev" "installBeads" -}}
 {{- if not (kindIs "bool" (get $profile $key)) -}}
 {{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
 {{- end -}}

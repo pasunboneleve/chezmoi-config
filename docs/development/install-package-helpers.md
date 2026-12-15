@@ -150,66 +150,39 @@ fi
 The userland hook adds `~/.cargo/bin` to `PATH` before this helper runs, so
 tools installed by rustup are available later in the same bootstrap run.
 
-## `ensure_emacs`
+## Emacs installation and initialization
 
-Use `ensure_emacs` before any Emacs batch command. The helper returns when `emacs` is already on `PATH`, otherwise it installs Emacs with the same package manager used by the operating-system branch: `dnf` on Linux, or Homebrew on macOS.
+The system package hook installs Emacs with the selected native manager.
+The work profile can also install the editor through
+[`run_before_18-install-emacs.sh.tmpl`](../../run_before_18-install-emacs.sh.tmpl)
+when bulk package installation is disabled. Repository synchronization belongs
+to [.chezmoiexternal.toml](../../.chezmoiexternal.toml); it uses the profile's
+selected SSH or HTTPS transport.
 
-```bash
-ensure_emacs
-```
+[`run_after_24-bootstrap-emacs.sh.tmpl`](../../run_after_24-bootstrap-emacs.sh.tmpl)
+initializes the editor after dotfiles and the machine policy have been deployed.
+It runs only when `installPackages` is enabled, `emacsConfig` is enabled, and
+`skipEmacsConfig` is false. It requires the installed editor and external config,
+then updates recipe menus and waits for package work. Missing prerequisites
+and stalled initialization fail visibly.
 
-The helper exits with an error when Emacs is missing and neither `dnf` nor `brew` is available.
+The batch hook supports these resource controls:
 
-## `ensure_emacs_config`
+- `CHEZMOI_ELPACA_QUEUE_LIMIT`: requested initial queue limit, default `1`;
+- `CHEZMOI_EMACS_BATCH_NATIVE_DISABLED`: default `1`, setting `NATIVE_DISABLED=1`;
+- `CHEZMOI_EMACS_BATCH_TIMEOUT`: default `30m`, using `timeout` or `gtimeout`.
 
-Use `ensure_emacs_config` before running Emacs against the personal config. It keeps `~/.config/emacs` present as a Git checkout of `git@github.com:pasunboneleve/emacs.d.git`.
+The editor configuration can refine its own concurrency settings during init.
+Set `emacsToolInstallation = false` to disable editor-driven executable installs,
+or use the work profile's targeted Haskell exclusion while retaining other tools.
+See [installation-profiles.md](installation-profiles.md) for machine overrides.
 
-```bash
-ensure_emacs_config
-```
-
-If the checkout exists, the helper updates it with `git pull --ff-only`. If `~/.config/emacs` exists but is not a Git checkout, it exits instead of overwriting local files.
-
-All GitHub clones in this repository should use SSH URLs, matching [`AGENTS.md`](../../AGENTS.md).
-
-## Emacs Batch Resource Controls
-
-The Emacs batch setup reduces peak memory use and bounds stalled runs with these controls:
-
-- sets `elpaca-queue-limit` before loading the config, defaulting to one package build at a time;
-- sets `NATIVE_DISABLED=1` by default, so package installation byte-compiles without native-compiling.
-- wraps the batch run in `timeout` or `gtimeout`, defaulting to 30 minutes, so a stalled Elpaca wait fails visibly.
-
-Override those defaults with:
-
-```bash
-CHEZMOI_ELPACA_QUEUE_LIMIT=2
-CHEZMOI_EMACS_BATCH_NATIVE_DISABLED=0
-CHEZMOI_EMACS_BATCH_TIMEOUT=1h
-```
-
-Increase the queue limit only on machines with enough memory for parallel package builds. Enable native compilation only when the extra memory use is acceptable during bootstrap. Increase the timeout only when the batch process is still producing package, build, or network activity.
-
-## `install_emacs_packages`
-
-Use `install_emacs_packages` after every other install step in the operating-system branch. It ensures Emacs is installed, ensures the config checkout exists, then runs Emacs in batch mode to update Elpaca menus and wait for queued package work.
-
-```bash
-install_emacs_packages
-```
-
-Set `skipEmacsConfig` through chezmoi template data to skip the personal Emacs
-config checkout and batch setup. Use this for agent or service users that need
-language tools from the package installer but do not have SSH access to the
-private Emacs config repository.
+Set `skipEmacsConfig` to skip both checkout and batch initialization:
 
 ```sh
-chezmoi --source . --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
+chezmoi --source . \
+  --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
 ```
-
-Keep this call at the end of each branch so Emacs sees tools installed earlier in the bootstrap run.
-
-Keep the progress messages around Emacs install, config sync, and batch setup. The Elpaca step can take long enough that the bootstrap should say which phase is running.
 
 ## `configure_xremap_permissions`
 

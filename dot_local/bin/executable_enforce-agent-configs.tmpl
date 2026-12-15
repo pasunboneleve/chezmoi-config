@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 readonly ROBOREV_DIR="${HOME}/.roborev"
 readonly ROBOREV_CONFIG_PATH="${ROBOREV_DIR}/config.toml"
@@ -165,5 +166,9 @@ ensure_codex_config() {
   mv "$output_path" "$CODEX_CONFIG_PATH"
 }
 
+{{ if $profile.installRoborev -}}
 ensure_roborev_config
+{{ end -}}
+{{ if $profile.installAiTools -}}
 ensure_codex_config
+{{ end -}}
