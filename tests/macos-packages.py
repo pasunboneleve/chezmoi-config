@@ -2,6 +2,7 @@
 """Exercise the rendered macOS installer with Homebrew failures, without installs."""
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -26,16 +27,7 @@ with tempfile.TemporaryDirectory() as directory:
     aliases.mkdir()
     (aliases / 'emacs-plus').symlink_to('../Formula/emacs-plus@99.rb')
     brew = work / 'brew'
-    brew.write_text('''#!/usr/bin/env bash
-set -euo pipefail
-printf '%s\\n' "$*" >> "$BREW_LOG"
-case "$*" in
-  tap) printf '%s\\n' zegervdv/zathura homebrew-zathura/zathura ;;
-  '--repository d12frosted/emacs-plus') printf '%s\\n' "$HOME" ;;
-  'untap zegervdv/zathura'|'tap homebrew-zathura/zathura'|'install --formula awscli'|'install --cask codex')
-    if [ "$FAIL_BREW" = 1 ]; then exit 42; fi ;;
-esac
-''')
+    shutil.copy2(source / 'tests/fixtures/brew-packages', brew)
     brew.chmod(0o755)
     for failing in ('0', '1'):
         log = work / f'brew-{failing}.log'
@@ -50,7 +42,7 @@ esac
         assert 'install --formula zsh-syntax-highlighting' in calls
         assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
         assert 'install --cask windows-app' in calls
-        assert 'Skipping Emacs config setup' in result.stdout
+        assert 'Emacs batch setup' not in result.stdout
         if failing == '1':
             assert 'exit 42' in result.stderr
             assert 'Homebrew setup is incomplete' in result.stderr
@@ -59,4 +51,23 @@ esac
                 assert f'  brew {request}\n' in result.stderr
         else:
             assert 'WARNING:' not in result.stderr
-print('macOS package installer: syntax, success, migration, and failure continuation passed')
+    rendered = subprocess.check_output([
+        'chezmoi', '--config', str(config), '--source', str(source),
+        '--override-data', json.dumps({'profile': 'work', 'chezmoi': {'os': 'darwin'},
+                                      'installPackages': True, 'skipEmacsConfig': True}),
+        'execute-template', '--file', str(source / 'run_before_10-install-packages.sh.tmpl'),
+    ], text=True)
+    script.write_text(rendered)
+    log = work / 'brew-work.log'
+    env = dict(os.environ, HOME=str(work), PATH=f'{work}:/usr/bin:/bin',
+               BREW_LOG=str(log), FAIL_BREW='0')
+    result = subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    calls = log.read_text().splitlines()
+    for package in ('starship', 'atuin', 'carapace', 'direnv', 'ripgrep', 'zoxide', 'git', 'docker'):
+        assert f'install --formula {package}' in calls
+    assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
+    assert 'install --formula cloudflared' not in calls
+    for package in ('windows-app', 'codex', 'chatgpt'):
+        assert f'install --cask {package}' not in calls
+print('macOS package installer: personal behavior and work exclusions with ordinary tools retained passed')

@@ -9,7 +9,6 @@ echo "Skipping package installation. Pass --override-data '{\"installPackages\":
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
 
 {{ $profile := includeTemplate "installation-profile" . | fromJson -}}
-skip_emacs_config="{{ if or (not $profile.emacsConfig) (get . "skipEmacsConfig") }}1{{ else }}0{{ end }}"
 
 if [ -n "${NO_COLOR:-}" ]; then
   red=""
@@ -59,184 +58,6 @@ authenticate_sudo() {
 {{ if eq .chezmoi.os "darwin" -}}
 {{ template "macos-emacs-app.sh" . }}
 {{ end -}}
-ensure_emacs() {
-  if command -v emacs >/dev/null 2>&1; then
-    echo "Emacs is already installed."
-    return
-  fi
-
-  if command -v dnf >/dev/null 2>&1; then
-    if [ "$sudo_authentication_failed" = "1" ] || ! authenticate_sudo; then
-      echo "Skipping Emacs install: sudo is unavailable or authentication failed."
-      return 1
-    fi
-
-    echo "Installing Emacs with dnf."
-    run_with_colored_errors sudo dnf install -y emacs
-    return
-  fi
-
-  if command -v brew >/dev/null 2>&1; then
-    echo "Installing Emacs with Homebrew."
-    brew install emacs
-    return
-  fi
-
-  echo "Emacs is not installed. Install it with your system package manager."
-  return 1
-}
-
-ensure_emacs_config() {
-  local config_dir="$HOME/.config/emacs"
-  local current_branch
-  local github_owner="pasunboneleve"
-  local remote
-  local remote_url
-  local upstream
-
-  if [ -d "$config_dir/.git" ]; then
-    echo "Updating Emacs config in $config_dir."
-    if ! git -C "$config_dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
-      current_branch="$(git -C "$config_dir" branch --show-current)"
-      if [ -z "$current_branch" ]; then
-        echo "$config_dir is on a detached HEAD and cannot track a github.com/$github_owner main branch."
-        exit 1
-      fi
-
-      for remote in origin pasunboneleve $(git -C "$config_dir" remote); do
-        if [ -n "${upstream:-}" ]; then
-          break
-        fi
-
-        if ! git -C "$config_dir" remote get-url "$remote" >/dev/null 2>&1; then
-          continue
-        fi
-
-        remote_url="$(git -C "$config_dir" remote get-url "$remote")"
-        case "$remote_url" in
-          git@github.com:"$github_owner"/*|ssh://git@github.com/"$github_owner"/*|https://github.com/"$github_owner"/*) ;;
-          *) continue ;;
-        esac
-
-        if git -C "$config_dir" fetch "$remote" "+refs/heads/main:refs/remotes/$remote/main"; then
-          upstream="$remote/main"
-        fi
-      done
-
-      if [ -z "${upstream:-}" ]; then
-        echo "$config_dir has no github.com/$github_owner remote main branch to track."
-        exit 1
-      fi
-
-      echo "Setting upstream for $current_branch to $upstream."
-      git -C "$config_dir" branch --set-upstream-to="$upstream" "$current_branch"
-    fi
-    git -C "$config_dir" pull --ff-only
-    return
-  fi
-
-  if [ -e "$config_dir" ]; then
-    echo "$config_dir exists but is not a git checkout."
-    exit 1
-  fi
-
-  mkdir -p "$(dirname "$config_dir")"
-  echo "Cloning Emacs config into $config_dir."
-  git clone {{ $profile.emacsRepoUrl | quote }} "$config_dir"
-}
-
-install_emacs_packages() {
-  local config_dir="$HOME/.config/emacs"
-  local elpaca_queue_limit="${CHEZMOI_ELPACA_QUEUE_LIMIT:-1}"
-  local native_disabled="${CHEZMOI_EMACS_BATCH_NATIVE_DISABLED:-1}"
-  # Bound the Emacs batch phase so an idle Elpaca wait fails instead of
-  # leaving the whole chezmoi apply blocked indefinitely.
-  local emacs_batch_timeout="${CHEZMOI_EMACS_BATCH_TIMEOUT:-30m}"
-  local timeout_command
-  local -a emacs_args
-
-  if [ "$skip_emacs_config" = "1" ]; then
-    echo "Skipping Emacs config setup because skipEmacsConfig is enabled."
-    return
-  fi
-
-  local emacs_command=emacs
-{{ if eq .chezmoi.os "darwin" -}}
-  local emacs_app
-  if ! emacs_app="$(find_emacs_plus_app)"; then
-    echo "WARNING: Emacs Plus is unavailable. Skipping Emacs package setup." >&2
-    return
-  fi
-  emacs_command="$emacs_app/Contents/MacOS/Emacs"
-{{ else -}}
-  if ! ensure_emacs; then
-    echo "Skipping Emacs package setup because Emacs is not installed."
-    return
-  fi
-{{ end -}}
-
-  ensure_emacs_config
-
-  if command -v timeout >/dev/null 2>&1; then
-    timeout_command="timeout"
-  elif command -v gtimeout >/dev/null 2>&1; then
-    timeout_command="gtimeout"
-  else
-    echo "Emacs batch setup requires timeout or gtimeout."
-    exit 1
-  fi
-
-  if [[ "$elpaca_queue_limit" == *[!0-9]* ]]; then
-    echo "CHEZMOI_ELPACA_QUEUE_LIMIT must be a number."
-    exit 1
-  fi
-
-  if [ "$native_disabled" != "0" ] && [ "$native_disabled" != "1" ]; then
-    echo "CHEZMOI_EMACS_BATCH_NATIVE_DISABLED must be 0 or 1."
-    exit 1
-  fi
-
-  if [[ ! "$emacs_batch_timeout" =~ ^[0-9]+[smhd]?$ ]]; then
-    echo "CHEZMOI_EMACS_BATCH_TIMEOUT must be a timeout value such as 900, 15m, or 1h."
-    exit 1
-  fi
-
-  emacs_args=(--batch)
-  # Override user-emacs-directory: Emacs defaults to ~/.emacs.d when it exists,
-  # even if ~/.config/emacs also exists. Set it explicitly so batch runs use the
-  # correct directory regardless of ~/.emacs.d presence.
-  emacs_args+=(--eval "(setq user-emacs-directory (expand-file-name \"~/.config/emacs/\"))")
-  emacs_args+=(--eval "(setq elpaca-queue-limit $elpaca_queue_limit)")
-
-  if [ -f "$config_dir/early-init.el" ]; then
-    emacs_args+=(--load "$config_dir/early-init.el")
-  fi
-
-  emacs_args+=(--load "$config_dir/init.el")
-  emacs_args+=(--eval "(elpaca-update-menus)")
-  emacs_args+=(--eval "(elpaca-wait)")
-
-  echo "Running Emacs batch setup for Elpaca packages."
-  echo "Running Elpaca with queue limit $elpaca_queue_limit."
-  echo "Emacs batch setup timeout is $emacs_batch_timeout."
-  if [ "$native_disabled" = "1" ]; then
-    echo "Disabling native compilation during Emacs batch setup."
-    (
-      # The Emacs config reads this flag to skip native compilation and
-      # per-package Elpaca waits during the bootstrap run.
-      export NATIVE_DISABLED=1
-      run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" "$emacs_command" "${emacs_args[@]}"
-    )
-  else
-    run_with_colored_errors "$timeout_command" --foreground "$emacs_batch_timeout" "$emacs_command" "${emacs_args[@]}"
-  fi
-  echo "Emacs batch setup completed."
-}
-
-# Use half the logical CPU cores for Elpaca parallelism on any platform.
-# nproc is Linux/GNU; sysctl is macOS; falls back to 2 workers minimum.
-: "${CHEZMOI_ELPACA_QUEUE_LIMIT:=$(( $(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4) / 2 ))}"
-
 {{ if eq .chezmoi.os "linux" -}}
 configure_xremap_permissions() {
   if ! getent group input >/dev/null 2>&1; then
@@ -481,8 +302,8 @@ if command -v dnf >/dev/null 2>&1; then
     sudo dnf -y copr enable scottames/ghostty
     sudo dnf -y copr enable blakegardner/xremap
     sudo dnf -y copr enable claaj/typst
-    ensure_cloudflared_dnf_repo
-    ensure_tailscale_dnf_repo
+    {{ if $profile.installCloudflared }}ensure_cloudflared_dnf_repo{{ end }}
+    {{ if $profile.installTailscale }}ensure_tailscale_dnf_repo{{ end }}
     ensure_google_chrome_dnf_repo
     ensure_google_cloud_dnf_repo
 
@@ -490,7 +311,8 @@ if command -v dnf >/dev/null 2>&1; then
       adw-gtk3-theme \
       awscli \
       chezmoi \
-      cloudflared \
+{{ if $profile.installCloudflared }}      cloudflared \
+{{ end -}}
       curl \
       direnv \
       docker-cli \
@@ -516,10 +338,12 @@ if command -v dnf >/dev/null 2>&1; then
       openssl-devel \
       pkgconf-pkg-config \
       python3-isort \
-      remmina \
+{{ if $profile.installRemoteDesktop }}      remmina \
+{{ end -}}
       restic \
       ripgrep \
-      tailscale \
+{{ if $profile.installTailscale }}      tailscale \
+{{ end -}}
       typst \
       unzip \
       xremap-gnome \
@@ -532,10 +356,10 @@ if command -v dnf >/dev/null 2>&1; then
     install_flatpak_theme_extensions
     remove_legacy_userland_typst
     install_epson_v300_driver
-    install_bitwarden_desktop_rpm
-    install_codex_desktop_rpm
+    {{ if $profile.installBitwarden }}install_bitwarden_desktop_rpm{{ end }}
+    {{ if $profile.installAiTools }}install_codex_desktop_rpm{{ end }}
     enable_docker_service
-    enable_tailscale_service
+    {{ if $profile.installTailscale }}enable_tailscale_service{{ end }}
     configure_xremap_permissions
   fi
 elif command -v apt-get >/dev/null 2>&1; then
@@ -547,7 +371,6 @@ elif command -v apt-get >/dev/null 2>&1; then
   fi
 fi
 
-install_emacs_packages
 {{ else if eq .chezmoi.os "darwin" -}}
 if command -v brew >/dev/null 2>&1; then
   export HOMEBREW_NO_INTERACTIVE=1
@@ -600,7 +423,8 @@ if command -v brew >/dev/null 2>&1; then
     bash \
     carapace \
     chezmoi \
-    cloudflared \
+{{ if $profile.installCloudflared }}    cloudflared \
+{{ end -}}
     coreutils \
     direnv \
     docker \
@@ -622,17 +446,19 @@ if command -v brew >/dev/null 2>&1; then
     homebrew-zathura/zathura/zathura-pdf-poppler \
     zsh-syntax-highlighting
   install_brew_packages --cask \
-    codex \
+{{ if $profile.installAiTools }}    codex \
+{{ end -}}
     font-inconsolata \
     google-chrome \
     ghostty \
     google-cloud-sdk \
-    chatgpt \
+{{ if $profile.installAiTools }}    chatgpt \
+{{ end -}}
     karabiner-elements \
     rectangle \
     shottr \
-    stats \
-    windows-app
+{{ if $profile.installRemoteDesktop }}    windows-app \
+{{ end }}    stats
 
   if [ "${#brew_failures[@]}" -gt 0 ]; then
     printf '\nWARNING: Homebrew setup is incomplete. Failed requests:\n' >&2
@@ -641,5 +467,4 @@ if command -v brew >/dev/null 2>&1; then
   fi
 fi
 
-install_emacs_packages
 {{ end -}}

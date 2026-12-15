@@ -22,6 +22,34 @@ tmp/
 .aws/
 .kata.toml
 
+{{ if not $profile.installHaskell }}
+20-install-hx.sh
+21-install-ghcup.sh
+{{ end }}
+{{ if not $profile.installKata }}
+Library/LaunchAgents/go.kenn.kata.daemon.plist
+.config/systemd/user/kata.service
+{{ end }}
+{{ if not $profile.installRoborev }}
+Library/LaunchAgents/io.roborev.daemon.plist
+.config/systemd/user/roborev.service
+.roborev/
+{{ end }}
+{{ if not $profile.installAiTools }}
+.local/bin/install-codex-latest
+.claude/
+.gemini/
+.opencode/
+.config/opencode/
+.config/claude/
+.config/Claude/
+.local/share/opencode/
+{{ end }}
+{{ if not (or $profile.installAiTools $profile.installRoborev) }}
+23-enforce-agent-configs.sh
+.local/bin/enforce-agent-configs
+{{ end }}
+
 {{ if ne .chezmoi.os "linux" }}
 .config/xremap/
 .config/xkb/

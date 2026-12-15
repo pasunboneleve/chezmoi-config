@@ -1,3 +1,4 @@
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 [[ -o interactive ]] || return
 
 HISTFILE="$HOME/.zsh_history"
@@ -24,7 +25,9 @@ bindkey '^[[1;5D' backward-word
 bindkey '^[[3;5~' kill-word
 bindkey '^H' backward-kill-word
 
+{{ if $profile.installAiTools -}}
 [[ -d "$HOME/.grok/completions/zsh" ]] && fpath=("$HOME/.grok/completions/zsh" "${fpath[@]}")
+{{ end -}}
 autoload -Uz compinit
 compinit -i
 
