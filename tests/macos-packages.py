@@ -68,6 +68,8 @@ with tempfile.TemporaryDirectory() as directory:
         assert f'install --formula {package}' in calls
     assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
     assert 'install --formula cloudflared' not in calls
-    for package in ('windows-app', 'codex', 'chatgpt', 'rectangle', 'karabiner-elements'):
+    for package in ('rectangle', 'karabiner-elements'):
+        assert f'install --cask {package}' in calls
+    for package in ('windows-app', 'codex', 'chatgpt'):
         assert f'install --cask {package}' not in calls
 print('macOS package installer: personal behavior and work exclusions with ordinary tools retained passed')

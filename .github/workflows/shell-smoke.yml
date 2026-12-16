@@ -50,6 +50,8 @@ jobs:
         run: |
           python3 tests/profile-services.py
           python3 tests/macos-emacs-client.py
+          python3 tests/rectangle-config.py
+          python3 tests/git-identities.py
       - name: Test JavaScript package selection and TLS verification
         run: |
           set -euo pipefail

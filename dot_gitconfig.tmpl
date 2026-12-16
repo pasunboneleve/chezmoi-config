@@ -1,3 +1,4 @@
+{{- $profile := includeTemplate "installation-profile" . | fromJson -}}
 [user]
 	email = maintainer@example.invalid
 	name = Repository Maintainer
@@ -14,3 +15,7 @@
 	defaultBranch = main
 [remote]
 	pushDefault = pasunboneleve
+{{ if $profile.gitDirectoryIdentities -}}
+[include]
+    path = ~/.config/git/directories
+{{ end -}}

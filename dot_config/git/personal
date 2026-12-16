@@ -1,0 +1,15 @@
+[user]
+    name = Repository Maintainer
+    email = maintainer@example.invalid
+    signingKey = REDACTED-SIGNING-KEY
+[gpg]
+    format = openpgp
+    program = gpg
+[core]
+    sshCommand = ssh -F ~/.config/git/personal.ssh
+[credential]
+    useHttpPath = true
+[credential "https://github.com"]
+    username = pasunboneleve
+[include]
+    path = personal.local
