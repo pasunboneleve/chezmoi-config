@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-{{ if not (get . "installPackages") -}}
-echo "Skipping package installation. Pass --override-data '{\"installPackages\":true}' to chezmoi to enable it."
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if not $profile.installPackages -}}
+echo "Skipping package installation: installPackages is disabled."
   exit 0
 {{ end -}}
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
-
-{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 if [ -n "${NO_COLOR:-}" ]; then
   red=""
@@ -458,9 +457,10 @@ if command -v brew >/dev/null 2>&1; then
 {{ end -}}
 {{ if $profile.installRectangle }}    rectangle \
 {{ end -}}
-    shottr \
+{{ if $profile.installStats }}    stats \
+{{ end -}}
 {{ if $profile.installRemoteDesktop }}    windows-app \
-{{ end }}    stats
+{{ end }}    shottr
 
   if [ "${#brew_failures[@]}" -gt 0 ]; then
     printf '\nWARNING: Homebrew setup is incomplete. Failed requests:\n' >&2

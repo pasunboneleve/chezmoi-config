@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 {{ $profile := includeTemplate "installation-profile" . | fromJson -}}
-{{ if not (and (get . "installPackages") $profile.emacsConfig (not (get . "skipEmacsConfig"))) -}}
+{{ if not (and $profile.installPackages $profile.emacsConfig (not (get . "skipEmacsConfig"))) -}}
 echo "Skipping Emacs package setup for this apply."
 exit 0
 {{ else -}}

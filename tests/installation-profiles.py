@@ -145,8 +145,15 @@ with tempfile.TemporaryDirectory() as directory:
     disabled = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
                    data={'installPackages': True, 'profiles': {'personal': {'emacsConfig': False}}}).stdout
     assert 'exit 0' in disabled and 'emacs_args' not in disabled
+    for selection in ({'installPackages': False},
+                      {'profiles': {'personal': {'installPackages': False}}}):
+        disabled = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
+                       data=selection).stdout
+        assert 'exit 0' in disabled and 'emacs_args' not in disabled
     for data in ({'profile': 'wrok'}, {'profile': ''}, {'profile': False},
-                 {'profile': 'work', 'profiles': {'work': {'restricted': 'false'}}}):
+                 {'profile': 'work', 'profiles': {'work': {'restricted': 'false'}}},
+                 {'installPackages': 'false'},
+                 {'profiles': {'personal': {'installStats': 'false'}}}):
         assert run('managed', data=data, check=False).returncode != 0
 
     # Execute the real installer with fixture commands; never touch host packages.

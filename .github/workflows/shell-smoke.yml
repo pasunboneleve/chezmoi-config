@@ -45,7 +45,9 @@ jobs:
       - name: Test shell startup and integrations
         run: bash tests/shell-smoke.sh --install-tools
       - name: Test installation profiles without installing packages
-        run: python3 tests/installation-profiles.py
+        run: |
+          python3 tests/installation-profiles.py
+          python3 tests/macos-packages.py
       - name: Test profile service selection without starting services
         run: |
           python3 tests/profile-services.py

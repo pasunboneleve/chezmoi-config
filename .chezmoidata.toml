@@ -1,4 +1,6 @@
 [profiles.personal]
+installPackages = true
+installStats = true
 bootstrapHaskell = false
 preferBrew = false
 useSystemCa = false
@@ -25,6 +27,8 @@ paths = []
 
 # Work preserves dotfiles and ordinary tools, excluding the named categories.
 [profiles.work]
+installPackages = true
+installStats = true
 bootstrapHaskell = false
 preferBrew = true
 useSystemCa = true

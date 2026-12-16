@@ -1,9 +1,12 @@
 # Install Package Helpers
 
-[`run_before_10-install-packages.sh.tmpl`](../../run_before_10-install-packages.sh.tmpl) is a [chezmoi](https://www.chezmoi.io/) script template for system package-manager work. It exits unless chezmoi template data enables `installPackages`:
+[`run_before_10-install-packages.sh.tmpl`](../../run_before_10-install-packages.sh.tmpl)
+is a [chezmoi](https://www.chezmoi.io/) script template for system package-manager
+work. Both profiles enable `installPackages` by default. To skip system packages
+for one apply:
 
 ```sh
-chezmoi --source . --override-data '{"installPackages":true}' apply
+chezmoi --source . --override-data '{"installPackages":false}' apply
 ```
 
 After this configuration has been applied, run `chezmoi-options` to display

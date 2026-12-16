@@ -27,10 +27,10 @@ For a work machine, select the profile with named tool exclusions using
 selection, local customization, and exclusions. The default `personal` profile
 retains the existing setup.
 
-System package installation in either profile is opt-in:
+Both profiles install system packages by default. To skip that bundle:
 
 ```sh
-chezmoi --source . --override-data '{"installPackages":true}' apply
+chezmoi --source . --override-data '{"installPackages":false}' apply
 ```
 
 Normal `chezmoi --source . apply` also runs userland tool installers for tools

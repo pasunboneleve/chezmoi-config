@@ -22,10 +22,31 @@ chezmoi --source . apply --dry-run --verbose
 chezmoi --source . apply
 ```
 
-The selection persists for future applies and updates. `installPackages = true`
-still opts into bulk system packages; the work exclusions filter that installer
-too. Userland tool installers run normally. The work profile also installs
-Emacs if it is missing, using an existing package manager.
+The selection persists for future applies and updates. Both profiles default to
+`installPackages = true`: ordinary system packages are installed during a normal
+apply, with the selected profile's exclusions. Userland tool installers also run.
+The work profile installs Emacs if it is missing, using an existing package manager.
+
+The personal profile enables all optional package categories. The work profile
+retains its named exclusions and enables Rectangle, Karabiner and Stats.
+Both profiles keep account identity values in local files.
+
+To disable the system package bundle or Stats, add local profile overrides:
+
+```toml
+[data]
+profile = "work"
+
+[data.profiles.work]
+installPackages = false
+installStats = false
+```
+
+Use `[data.profiles.personal]` for personal overrides. The existing top-level
+`[data] installPackages` setting takes precedence over the profile value, including
+an explicit `false`. Remove it to follow profile defaults. Turning off the bundle
+also skips Emacs batch package setup; separate userland installers and the work
+profile's missing-Emacs installer remain controlled by their existing switches.
 
 ## Customize locally
 
@@ -104,10 +125,11 @@ source attributes such as `dot_` or `run_before_`, and replace inherited lists.
 
 ## macOS desktop apps and terminal
 
-Rectangle and Karabiner default to enabled in both profiles. Set
-`installRectangle = false` or `installKarabiner = false` under the selected
-profile to exclude either app. Their installation still requires the bulk
-`installPackages = true` opt-in. For just these two apps, use configured Homebrew:
+Rectangle, Karabiner and Stats default to enabled in both profiles. Set
+`installRectangle = false`, `installKarabiner = false` or `installStats = false`
+under the selected profile to exclude an app independently. Installation requires
+`installPackages = true`, which is now the default. For just the two window and
+keyboard apps, use configured Homebrew:
 
 ```sh
 HOMEBREW_NO_ASK=1 brew install --cask rectangle karabiner-elements
