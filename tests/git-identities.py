@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as directory:
     conflicts = home / '.ssh/config'
     conflicts.parent.mkdir()
     conflicts.write_text('Host *\n    IdentityFile ~/.ssh/conflicting_key\n    IdentitiesOnly yes\n')
+    (config_dir / 'personal.local').write_text('[user]\n    name = Example Personal Author\n    email = personal@example.test\n    signingKey = EXAMPLE-PERSONAL-KEY\n[credential "https://github.com"]\n    username = example-personal-login\n')
     original = '''# Hand maintained; preserve credentials and settings.
 [include]
     path = ~/.config/git/unrelated.local
@@ -88,7 +89,7 @@ with tempfile.TemporaryDirectory() as directory:
         return subprocess.check_output(['git', '-C', str(path), *args], env=env, text=True).strip()
 
     for category, email, key, account in (
-            ('personal', 'maintainer@example.invalid', 'REDACTED-SIGNING-KEY', 'pasunboneleve'),
+            ('personal', 'personal@example.test', 'EXAMPLE-PERSONAL-KEY', 'example-personal-login'),
             ('work', 'work@example.test', 'WORK-KEY', 'work-account')):
         repo = home / f'src/{category}/nested/project'
         repo.mkdir(parents=True)
@@ -167,6 +168,16 @@ with tempfile.TemporaryDirectory() as directory:
     global_config.write_text(personal_global)
     subprocess.run(['bash', str(script)], env=env, check=True)
     assert global_config.read_text() == personal_global, (repr(global_config.read_text()), repr(personal_global))
+    # Managed files must never carry account identity values.
+    managed = source / 'dot_config/git/personal'
+    for key in ('user.name', 'user.email', 'user.signingKey', 'credential.https://github.com.username'):
+        value = subprocess.check_output(['git', 'config', '--file', str(managed), '--get', key], text=True)
+        assert not value.strip(), key
+    (config_dir / 'personal.local').unlink()
+    missing_identity = subprocess.run(['git', '-C', str(personal), 'var', 'GIT_AUTHOR_IDENT'],
+                                      env=env, capture_output=True)
+    assert missing_identity.returncode != 0
+
     # A hand-maintained global config may be a symlink.
     backing = work / 'global-local-config'
     backing.write_text(original.rstrip('\n'))

@@ -42,7 +42,6 @@ defaults to `true` in `personal` and `false` in `work`:
 | `installKata` | CLI, service definitions and service activation |
 | `installRoborev` | CLI, configuration, service definitions and activation |
 | `installBeads` | Agent task-tracking CLI |
-| `gitConfig` | Personal `~/.gitconfig`, including identity and signing settings |
 
 Override individual settings without editing the repository:
 
@@ -160,8 +159,10 @@ launchctl kickstart "gui/$(id -u)/gnu.emacs.daemon"
 
 ## Directory-scoped Git identities
 
-`gitConfig = false` is the work default: chezmoi does not deploy its personal
-`~/.gitconfig`. The existing file's settings are preserved. Work defaults to
+`gitConfig = false` is the default in both profiles: chezmoi does not deploy
+`~/.gitconfig`. Its existing settings are preserved. Explicitly opting into
+`gitConfig = true` deploys shared Git preferences without account identity data.
+Work defaults to
 `gitDirectoryIdentities = true`; personal leaves it disabled unless opted in
 under `[data.profiles.personal]`. A setup hook adds one include for
 `~/.config/git/directories` to the global file, without replacing its contents.
@@ -170,11 +171,23 @@ add duplicate includes. Set `gitDirectoryIdentities = false` to stop deployment
 and registration; remove the include manually if you want to disable scopes
 already registered on a machine.
 
-Repositories nested under `~/src/personal/` select the configured personal
-name, GitHub email, GPG signing key, SSH key `~/.ssh/id_ed25519_personal`, and
-GitHub HTTPS username. `~/.config/git/personal.local` is an optional unmanaged
-override, for example for another personal signing key or SSH configuration.
-Private keys are not created, copied or imported by this setup.
+Repositories nested under `~/src/personal/` use `~/.ssh/id_ed25519_personal`
+and identity values from the unmanaged `~/.config/git/personal.local` file.
+Create it locally with your own values:
+
+```gitconfig
+[user]
+    name = Your Personal Name
+    email = personal@example.invalid
+    signingKey = YOUR-PERSONAL-GPG-FINGERPRINT
+[credential "https://github.com"]
+    username = your-personal-login
+```
+
+The managed personal scope clears inherited author, signing-key and HTTPS
+username defaults before loading this file. Commit creation fails until a
+local author name and email are supplied. Identity values are never stored in
+this repository. Private keys are not created, copied or imported by setup.
 
 Repositories under `~/src/work/` include `~/.config/git/work.local`. Create or
 edit that file locally; chezmoi never manages it. Supply your own values:

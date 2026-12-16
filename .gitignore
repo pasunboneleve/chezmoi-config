@@ -19,3 +19,6 @@ tmp/
 # chezmoi local state should not live in the source repo
 .chezmoistate*
 .kata.local.toml
+
+# Account identities and connection details stay machine-local.
+/dot_config/git/*.local

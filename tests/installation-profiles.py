@@ -113,7 +113,8 @@ with tempfile.TemporaryDirectory() as directory:
     assert not run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml')).stdout.strip()
     config.write_text('')
     personal = set(run('managed').stdout.splitlines())
-    assert {'22-install-userland-tools.sh', '.gitconfig'} <= personal
+    assert '22-install-userland-tools.sh' in personal
+    assert '.gitconfig' not in personal
     assert not {'.config/git/directories', '.config/git/personal', '40-configure-git.sh'} & personal
     assert '21-install-ghcup.sh' not in personal and '20-install-hx.sh' not in personal
     eager = set(run('managed', data={'profile': 'work', 'profiles': {'work': {'bootstrapHaskell': True}}}).stdout.splitlines())

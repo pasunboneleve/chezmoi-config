@@ -1,7 +1,7 @@
 [user]
-    name = Repository Maintainer
-    email = maintainer@example.invalid
-    signingKey = REDACTED-SIGNING-KEY
+    name =
+    email =
+    signingKey =
 [gpg]
     format = openpgp
     program = gpg
@@ -10,6 +10,6 @@
 [credential]
     useHttpPath = true
 [credential "https://github.com"]
-    username = pasunboneleve
+    username =
 [include]
     path = personal.local
