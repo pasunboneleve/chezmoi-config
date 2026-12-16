@@ -106,3 +106,7 @@ OpenAI's latest `chatgpt` RPM on Fedora and the `chatgpt` cask on macOS.
 
 Keep machine-local secrets in `~/.secret_env`. Normal interactive shells
 load this file.
+
+Git author identities, signing keys and account credentials belong in local
+configuration and are not deployed by this repository. Keep them in your local
+`~/.gitconfig` or unmanaged account-specific include files.

@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as directory:
         required = {'.config/emacs', '.config/emacs-machine.el', '.local/bin/chezmoi-options',
                     '18-install-emacs.sh', '19-install-shell-tools.sh', '22-install-userland-tools.sh',
                     '.bashrc', '.zshrc', '.config/starship.toml', '.config/shell/env',
-                    '.gitconfig', '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
+                    '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
         forbidden = {'20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
                      '.local/bin/install-codex-latest', '.local/bin/enforce-agent-configs',
                      '.claude/settings.json', '.config/systemd/user/kata.service',
@@ -95,7 +95,8 @@ with tempfile.TemporaryDirectory() as directory:
     assert not run('execute-template', '--file', str(checkout / '.chezmoiexternal.toml')).stdout.strip()
     config.write_text('')
     personal = set(run('managed').stdout.splitlines())
-    assert {'22-install-userland-tools.sh', '.gitconfig'} <= personal
+    assert '22-install-userland-tools.sh' in personal
+    assert '.gitconfig' not in personal
     assert '21-install-ghcup.sh' not in personal and '20-install-hx.sh' not in personal
     eager = set(run('managed', data={'profile': 'work', 'profiles': {'work': {'bootstrapHaskell': True}}}).stdout.splitlines())
     assert {'20-install-hx.sh', '21-install-ghcup.sh'} <= eager
