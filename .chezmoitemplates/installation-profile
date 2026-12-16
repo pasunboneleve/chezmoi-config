@@ -12,7 +12,7 @@
 {{- if not (hasKey $profile "restricted") -}}
 {{- fail (printf "Installation profile %q must define restricted" $name) -}}
 {{- end -}}
-{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" "installAiTools" "installBitwarden" "installHaskell" "installCloudflared" "installTailscale" "installRemoteDesktop" "installKata" "installRoborev" "installBeads" "bootstrapHaskell" "preferBrew" "useSystemCa" -}}
+{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" "installAiTools" "installBitwarden" "installHaskell" "installCloudflared" "installTailscale" "installRemoteDesktop" "installKata" "installRoborev" "installBeads" "installRectangle" "installKarabiner" "gitConfig" "gitDirectoryIdentities" "bootstrapHaskell" "preferBrew" "useSystemCa" -}}
 {{- if not (kindIs "bool" (get $profile $key)) -}}
 {{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
 {{- end -}}

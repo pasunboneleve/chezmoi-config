@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as directory:
                     '18-install-emacs.sh', '19-install-shell-tools.sh', '22-install-userland-tools.sh',
                     '.bashrc', '.zshrc', '.config/starship.toml', '.config/shell/env',
                     '.gnupg/gpg-agent.conf', '.ghci', '99-ordinary-tool.sh'}
-        forbidden = {'20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
+        forbidden = {'.gitconfig', '20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
                      '.local/bin/install-codex-latest', '.local/bin/enforce-agent-configs',
                      '.claude/settings.json', '.config/systemd/user/kata.service',
                      '.config/systemd/user/roborev.service',
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             required.update({'Library/LaunchAgents/gnu.emacs.daemon.plist',
                              'Applications/Emacs Client.app/Contents/MacOS/EmacsClient',
-                             '51-configure-macos.sh', '52-pin-emacs-client.sh'})
+                             '.config/karabiner/karabiner.json', '51-configure-macos.sh', '52-pin-emacs-client.sh'})
         assert required <= managed, (platform, required - managed)
         assert not forbidden & managed, (platform, forbidden & managed)
         policy = run('execute-template', '--file', str(checkout / 'dot_config/emacs-machine.el.tmpl'), data=data).stdout
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as directory:
                        env=dict(os.environ, PROFILE_POLICY_FILE=str(policy_path)), check=True)
         for template in ('run_before_10-install-packages.sh.tmpl', 'run_after_22-install-userland-tools.sh.tmpl',
                          'run_after_24-bootstrap-emacs.sh.tmpl',
-                         'run_after_50-user-services-linux.sh.tmpl', 'run_after_51-configure-macos.sh.tmpl',
+                         'run_after_49-configure-rectangle.sh.tmpl', 'run_after_50-user-services-linux.sh.tmpl', 'run_after_51-configure-macos.sh.tmpl',
                          'dot_config/shell/env.tmpl', 'dot_zshrc.tmpl'):
             content = run('execute-template', '--file', str(checkout / template), data=data).stdout
             script = work / 'syntax.sh'
@@ -87,6 +87,24 @@ with tempfile.TemporaryDirectory() as directory:
         assert 'git@github.com:pasunboneleve/emacs.d.git' in run(
             'execute-template', '--file', str(checkout / '.chezmoiexternal.toml'), data=data).stdout
 
+    no_scopes = {'profile': 'work', 'profiles': {'work': {'gitDirectoryIdentities': False}}}
+    scope_paths = set(run('managed', data=no_scopes).stdout.splitlines())
+    assert not {'.config/git/directories', '.config/git/personal', '.config/git/personal.ssh', '40-configure-git.sh'} & scope_paths
+
+    # Work opt-ins restore only the requested desktop tools and Git identity.
+    desktop = {'profile': 'work', 'installPackages': True, 'chezmoi': {'os': 'darwin'},
+               'profiles': {'work': {'installRectangle': True, 'installKarabiner': True, 'gitConfig': True}}}
+    managed = set(run('managed', data=desktop).stdout.splitlines())
+    assert {'.gitconfig', '.config/karabiner/karabiner.json'} <= managed
+    for enabled in (False, True):
+        desktop['profiles']['work'].update(installRectangle=enabled, installKarabiner=enabled)
+        packages = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=desktop).stdout
+        services = run('execute-template', '--file', str(checkout / 'run_after_49-configure-rectangle.sh.tmpl'), data=desktop).stdout
+        assert ('    rectangle \\' in packages) == enabled
+        assert ('    karabiner-elements \\' in packages) == enabled
+        assert ('configure_rectangle' in services) == enabled
+        assert '    ghostty \\' in packages
+
     # Local customization must work without editing repository defaults.
     config.write_text('[data]\nprofile = "work"\n[data.profiles.work]\n'
                       'restricted = true\ninstallEmacs = false\nemacsConfig = false\n'
@@ -97,6 +115,7 @@ with tempfile.TemporaryDirectory() as directory:
     personal = set(run('managed').stdout.splitlines())
     assert '22-install-userland-tools.sh' in personal
     assert '.gitconfig' not in personal
+    assert not {'.config/git/directories', '.config/git/personal', '40-configure-git.sh'} & personal
     assert '21-install-ghcup.sh' not in personal and '20-install-hx.sh' not in personal
     eager = set(run('managed', data={'profile': 'work', 'profiles': {'work': {'bootstrapHaskell': True}}}).stdout.splitlines())
     assert {'20-install-hx.sh', '21-install-ghcup.sh'} <= eager

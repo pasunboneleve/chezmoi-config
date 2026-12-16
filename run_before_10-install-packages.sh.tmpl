@@ -373,7 +373,7 @@ fi
 
 {{ else if eq .chezmoi.os "darwin" -}}
 if command -v brew >/dev/null 2>&1; then
-  export HOMEBREW_NO_INTERACTIVE=1
+  export HOMEBREW_NO_ASK=1
   brew_failures=()
 
   # Homebrew enforces dependencies within each install. Independent requests
@@ -454,8 +454,10 @@ if command -v brew >/dev/null 2>&1; then
     google-cloud-sdk \
 {{ if $profile.installAiTools }}    chatgpt \
 {{ end -}}
-    karabiner-elements \
-    rectangle \
+{{ if $profile.installKarabiner }}    karabiner-elements \
+{{ end -}}
+{{ if $profile.installRectangle }}    rectangle \
+{{ end -}}
     shottr \
 {{ if $profile.installRemoteDesktop }}    windows-app \
 {{ end }}    stats

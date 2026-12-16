@@ -1,0 +1,15 @@
+[user]
+    name =
+    email =
+    signingKey =
+[gpg]
+    format = openpgp
+    program = gpg
+[core]
+    sshCommand = ssh -F ~/.config/git/personal.ssh
+[credential]
+    useHttpPath = true
+[credential "https://github.com"]
+    username =
+[include]
+    path = personal.local

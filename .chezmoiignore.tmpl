@@ -22,6 +22,19 @@ tmp/
 .aws/
 .kata.toml
 
+{{ if not $profile.gitDirectoryIdentities }}
+.config/git/directories
+.config/git/personal
+.config/git/personal.ssh
+40-configure-git.sh
+{{ end }}
+{{ if not $profile.gitConfig }}
+.gitconfig
+{{ end }}
+{{ if not $profile.installKarabiner }}
+.config/karabiner/
+{{ end }}
+
 {{ if not (and $profile.installHaskell $profile.bootstrapHaskell) }}
 20-install-hx.sh
 21-install-ghcup.sh

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if and (eq .chezmoi.os "darwin") $profile.installRectangle -}}
+configure_rectangle() {
+  if ! [ -d "/Applications/Rectangle.app" ]; then
+    echo "Rectangle is not installed, skipping configuration."
+    return
+  fi
+
+  if pgrep -x Rectangle >/dev/null 2>&1; then
+    pkill -TERM -x Rectangle
+    local attempts=0
+    while pgrep -x Rectangle >/dev/null 2>&1; do
+      if (( attempts >= 50 )); then
+        echo "Rectangle did not stop; preferences were not changed." >&2
+        return 1
+      fi
+      attempts=$((attempts + 1))
+      sleep 0.1
+    done
+  fi
+
+  # Match GNOME's Super+Arrow shortcuts (Super → Cmd via home-row 'a'=Cmd):
+  #   Cmd+Left/Right  → tile left/right half
+  #   Cmd+Up/Down     → maximize/restore
+  #   Cmd+Shift+Left/Right → move to previous/next display
+  #
+  # modifierFlags: Cmd=1048576, Shift=131072, Cmd+Shift=1179648
+  # keyCodes: Left=123, Right=124, Down=125, Up=126
+  defaults write com.knollsoft.Rectangle leftHalf        -dict keyCode -int 123 modifierFlags -int 1048576
+  defaults write com.knollsoft.Rectangle rightHalf       -dict keyCode -int 124 modifierFlags -int 1048576
+  defaults write com.knollsoft.Rectangle maximize        -dict keyCode -int 126 modifierFlags -int 1048576
+  defaults write com.knollsoft.Rectangle restore         -dict keyCode -int 125 modifierFlags -int 1048576
+  defaults write com.knollsoft.Rectangle previousDisplay -dict keyCode -int 123 modifierFlags -int 1179648
+  defaults write com.knollsoft.Rectangle nextDisplay     -dict keyCode -int 124 modifierFlags -int 1179648
+  defaults write com.knollsoft.Rectangle launchOnLogin   -bool true
+
+  open -ga Rectangle
+  echo "Rectangle configured and launched."
+}
+
+configure_rectangle
+{{ end -}}

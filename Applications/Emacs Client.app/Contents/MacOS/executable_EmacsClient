@@ -1,5 +1,10 @@
 #!/bin/zsh
+set -euo pipefail
+
+# Match the GUI daemon's installation before considering command-line packages.
 for emacsclient in \
+    "$HOME/Applications/Emacs.app/Contents/MacOS/bin/emacsclient" \
+    "$HOME/Applications/Emacs.app/Contents/MacOS"/bin-*/emacsclient(N) \
     /opt/homebrew/bin/emacsclient \
     /usr/local/bin/emacsclient \
     "$HOME/.local/bin/emacsclient"; do
@@ -19,7 +24,7 @@ for emacsclient in \
     done
   fi
 
-  exec "$emacsclient" -c -n "$@"
+  exec "$emacsclient" --display=ns -c -n "$@"
 done
 echo "emacsclient not found" >&2
 exit 1

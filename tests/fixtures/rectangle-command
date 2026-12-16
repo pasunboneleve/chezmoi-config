@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+name=${0##*/}
+printf '%s %s\n' "$name" "$*" >> "$RECTANGLE_TEST_LOG"
+case "$name" in
+  pgrep) [[ -f "$RECTANGLE_TEST_RUNNING" ]] ;;
+  pkill) if [[ ${RECTANGLE_TEST_STUCK:-0} == 0 ]]; then rm "$RECTANGLE_TEST_RUNNING"; fi ;;
+  open) touch "$RECTANGLE_TEST_RUNNING" ;;
+esac

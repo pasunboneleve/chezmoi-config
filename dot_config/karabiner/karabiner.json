@@ -12,7 +12,7 @@
                 },
                 "rules": [
                     {
-                        "description": "Rectangle: Command + Left/Right tiles and Command + Up maximizes",
+                        "description": "Rectangle: Command + arrows tiles; Command + Shift + Left/Right changes display",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -68,6 +68,46 @@
                                 "to": [
                                     {
                                         "shell_command": "/usr/bin/open -g 'rectangle://execute-action?name=maximize'"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "left_arrow",
+                                    "modifiers": {
+                                        "mandatory": [
+                                            "command",
+                                            "shift"
+                                        ],
+                                        "optional": [
+                                            "caps_lock"
+                                        ]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/usr/bin/open -g 'rectangle://execute-action?name=previous-display'"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "right_arrow",
+                                    "modifiers": {
+                                        "mandatory": [
+                                            "command",
+                                            "shift"
+                                        ],
+                                        "optional": [
+                                            "caps_lock"
+                                        ]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/usr/bin/open -g 'rectangle://execute-action?name=next-display'"
                                     }
                                 ]
                             }

@@ -102,6 +102,151 @@ work defaults. Optional custom allowlists remain available through
 neither standard profile uses one. Lists contain destination paths, without
 source attributes such as `dot_` or `run_before_`, and replace inherited lists.
 
+## macOS desktop apps and terminal
+
+Rectangle and Karabiner default to enabled in both profiles. Set
+`installRectangle = false` or `installKarabiner = false` under the selected
+profile to exclude either app. Their installation still requires the bulk
+`installPackages = true` opt-in. For just these two apps, use configured Homebrew:
+
+```sh
+HOMEBREW_NO_ASK=1 brew install --cask rectangle karabiner-elements
+```
+
+Karabiner configuration is managed at `~/.config/karabiner/karabiner.json`.
+Remove any temporary Karabiner ignore rule you previously added locally.
+Complete the app's macOS permission prompts after installation.
+
+Rectangle setup stops a running instance, writes typed shortcut dictionaries,
+and relaunches it. Command + Left/Right tiles, Command + Up/Down maximizes or
+restores, and Command + Shift + Left/Right moves the window to the previous or
+next display. Karabiner also maps the display shortcuts to Rectangle actions.
+Rectangle must have macOS Accessibility permission to move windows.
+To rerun only its setup from the checkout:
+
+```sh
+chezmoi --source . apply --source-path run_after_49-configure-rectangle.sh.tmpl
+```
+
+Ghostty is the terminal in the macOS cask list, and its configuration is managed
+at `~/.config/ghostty/config`. iTerm is not installed by this repository.
+To install only the terminal with the machine's configured Homebrew:
+
+```sh
+brew install --cask ghostty
+```
+
+The Emacs Client app prefers `emacsclient` bundled with the linked GUI Emacs app,
+then falls back to command-line locations. It requests a native Cocoa frame
+explicitly, including when launched without a terminal or with an X display set.
+The LaunchAgent starts Emacs with `--init-directory ~/.config/emacs`.
+A terminal client can connect to a server that was started separately; inspect
+that server before restarting anything:
+
+```sh
+emacsclient --eval '(list user-emacs-directory user-init-file
+                         init-file-had-error (daemonp) (featurep (quote ns)))'
+launchctl print "gui/$(id -u)/gnu.emacs.daemon"
+tail -60 /tmp/emacs-daemon.log
+```
+
+If the server reports another config directory, save your Emacs buffers and exit
+that server with `M-x save-buffers-kill-emacs`. Then start the managed daemon:
+
+```sh
+launchctl kickstart "gui/$(id -u)/gnu.emacs.daemon"
+```
+
+## Directory-scoped Git identities
+
+`gitConfig = false` is the default in both profiles: chezmoi does not deploy
+`~/.gitconfig`. Its existing settings are preserved. Explicitly opting into
+`gitConfig = true` deploys shared Git preferences without account identity data.
+Work defaults to
+`gitDirectoryIdentities = true`; personal leaves it disabled unless opted in
+under `[data.profiles.personal]`. A setup hook adds one include for
+`~/.config/git/directories` to the global file, without replacing its contents.
+The hook respects `GIT_CONFIG_GLOBAL` when it is set. Repeated applies do not
+add duplicate includes. Set `gitDirectoryIdentities = false` to stop deployment
+and registration; remove the include manually if you want to disable scopes
+already registered on a machine.
+
+Repositories nested under `~/src/personal/` use `~/.ssh/id_ed25519_personal`
+and identity values from the unmanaged `~/.config/git/personal.local` file.
+Create it locally with your own values:
+
+```gitconfig
+[user]
+    name = Your Personal Name
+    email = personal@example.invalid
+    signingKey = YOUR-PERSONAL-GPG-FINGERPRINT
+[credential "https://github.com"]
+    username = your-personal-login
+```
+
+The managed personal scope clears inherited author, signing-key and HTTPS
+username defaults before loading this file. Commit creation fails until a
+local author name and email are supplied. Identity values are never stored in
+this repository. Private keys are not created, copied or imported by setup.
+
+Repositories under `~/src/work/` include `~/.config/git/work.local`. Create or
+edit that file locally; chezmoi never manages it. Supply your own values:
+
+```gitconfig
+[user]
+    name = Your Name
+    email = your-work-email
+    signingKey = YOUR-WORK-GPG-FINGERPRINT
+[gpg]
+    format = openpgp
+    program = gpg
+[core]
+    sshCommand = ssh -F ~/.config/git/work.ssh.local
+[credential]
+    useHttpPath = true
+[credential "https://github.com"]
+    username = your-work-github-login
+```
+
+Create the separate, unmanaged `~/.config/git/work.ssh.local` file:
+
+```sshconfig
+Host *
+    IdentityFile ~/.ssh/id_ed25519_work
+    IdentitiesOnly yes
+```
+
+Personal repositories use the managed `~/.config/git/personal.ssh`, which selects
+only `~/.ssh/id_ed25519_personal`. Add any required connection options, such as
+`ProxyJump`, `ProxyCommand` or `UseKeychain`, to the unmanaged
+`~/.config/git/personal.ssh.local`, or directly to your work SSH file. Keep those
+files account-specific: do not include a shared file that adds other identities.
+These dedicated SSH configurations replace the usual SSH config for Git
+operations in their respective trees; unrelated SSH commands keep their defaults.
+
+If this local file is absent, the existing global settings still apply under
+`~/src/work`. Outside both directory trees, the original global settings apply.
+The example SSH key path is yours to choose. Keep the personal and work signing
+keys in your local GPG installation; the scopes select the key used by Git.
+Enable automatic commit signing with `commit.gpgSign = true` in the appropriate
+local file if desired. No signing preference is enabled automatically.
+
+Scopes select author and authentication settings; they do not rewrite remote
+repository URLs or log you into GitHub. SSH remotes use the selected key; HTTPS
+remotes use the credential helper and scoped username. Authenticate each HTTPS
+account separately when prompted. A repository's own configuration or environment
+overrides can take precedence. Git matches the Git directory, so linked worktrees
+follow their owning repository's scope.
+
+Check the effective settings inside a repository:
+
+```sh
+git config --show-origin --get user.email
+git config --show-origin --get user.signingKey
+git config --show-origin --get core.sshCommand
+git config --get-urlmatch credential https://github.com
+```
+
 ## Git transport
 
 SSH remains the default. Set `emacsGitTransport = "https"` in
@@ -141,6 +286,9 @@ deleting it.
 ```sh
 python3 tests/installation-profiles.py
 python3 tests/profile-services.py
+python3 tests/git-identities.py
+python3 tests/rectangle-config.py
+python3 tests/macos-emacs-client.py
 python3 tests/macos-packages.py
 python3 tests/js-tools.py
 python3 tests/bun-trust.py
