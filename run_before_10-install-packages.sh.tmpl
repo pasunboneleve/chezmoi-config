@@ -335,6 +335,7 @@ if command -v dnf >/dev/null 2>&1; then
       moby-engine \
       openh264 \
       openssl-devel \
+      pandoc \
       pkgconf-pkg-config \
       python3-isort \
 {{ if $profile.installRemoteDesktop }}      remmina \
@@ -366,7 +367,7 @@ elif command -v apt-get >/dev/null 2>&1; then
     echo "Skipping APT packages because sudo is unavailable or authentication failed."
   else
     run_with_colored_errors sudo apt-get update
-    run_with_colored_errors sudo apt-get install -y bash-completion emacs curl direnv zsh
+    run_with_colored_errors sudo apt-get install -y bash-completion emacs curl direnv pandoc zsh
   fi
 fi
 
@@ -463,6 +464,7 @@ if command -v brew >/dev/null 2>&1; then
     pinentry-mac \
     go \
     openssl@3 \
+    pandoc \
     pkg-config \
     restic \
     ripgrep \

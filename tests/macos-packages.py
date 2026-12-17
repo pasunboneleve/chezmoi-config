@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as directory:
     result = subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     calls = log.read_text().splitlines()
-    for package in ('starship', 'atuin', 'carapace', 'direnv', 'ripgrep', 'zoxide', 'git', 'docker'):
+    for package in ('starship', 'atuin', 'carapace', 'direnv', 'pandoc', 'ripgrep', 'zoxide', 'git', 'docker'):
         assert f'install --formula {package}' in calls
     assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
     assert 'install --formula cloudflared' not in calls
