@@ -10,15 +10,12 @@ Run these commands from the chezmoi-config repository:
   Normal apply
     chezmoi --source . apply
 
-  Install system packages
-    chezmoi --source . --override-data '{"installPackages":true}' apply
-
-  Install system packages without the private Emacs checkout or batch setup
-    chezmoi --source . --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
+  Edit machine settings
+    chezmoi edit-config
 
 Options:
   profile           Installation profile: personal (default) or work.
-  installPackages    Install operating-system packages. Default: false.
+  installPackages   Install operating-system packages. Default: true for all profiles.
   skipEmacsConfig    Skip the private Emacs checkout and batch setup. Default: false.
 
 Work profile (dotfiles and ordinary tools retained; named exclusions applied):
@@ -31,6 +28,11 @@ Persist the selection with chezmoi edit-config:
 
 Profile defaults and individual installation switches: .chezmoidata.toml
 Local overrides: [data.profiles.work] in the chezmoi config.
+Set installPackages = false under [data] to skip the system package bundle on
+this machine, or under the selected profile to skip it for that profile only.
+Set installStats = false there to exclude Stats independently.
+Personal enables every optional package category; use [data.profiles.personal]
+for personal overrides. Existing top-level installPackages overrides either profile.
 Use emacsGitTransport = "https" there when SSH cloning is unavailable.
 Haskell is on demand. Set installHaskell = false to forbid editor provisioning,
 or bootstrapHaskell = true to enable eager hx/GHCup installation.

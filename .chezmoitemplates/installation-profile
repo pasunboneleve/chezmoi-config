@@ -9,6 +9,14 @@
 {{- fail (printf "Unknown installation profile %q; choose personal or work, or define data.profiles.%s" $name $name) -}}
 {{- end -}}
 {{- $profile := mergeOverwrite (deepCopy .profiles.personal) (deepCopy (index .profiles $name)) -}}
+{{- if hasKey . "installPackages" -}}
+{{- $_ := set $profile "installPackages" .installPackages -}}
+{{- end -}}
+{{- range $key := list "installPackages" "installStats" -}}
+{{- if not (kindIs "bool" (get $profile $key)) -}}
+{{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
+{{- end -}}
+{{- end -}}
 {{- if not (hasKey $profile "restricted") -}}
 {{- fail (printf "Installation profile %q must define restricted" $name) -}}
 {{- end -}}

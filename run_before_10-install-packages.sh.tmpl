@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-{{ if not (get . "installPackages") -}}
-echo "Skipping package installation. Pass --override-data '{\"installPackages\":true}' to chezmoi to enable it."
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if not $profile.installPackages -}}
+echo "Skipping package installation: installPackages is disabled."
   exit 0
 {{ end -}}
 
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$HOME/go/bin:$PATH"
-
-{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
 
 if [ -n "${NO_COLOR:-}" ]; then
   red=""
@@ -396,6 +395,17 @@ if command -v brew >/dev/null 2>&1; then
     done
   }
 
+{{ if or $profile.installRoborev $profile.installKata -}}
+  install_brew_agent() {
+    local package="$1"
+    if brew info --cask "$package" >/dev/null 2>&1; then
+      try_brew install --cask "$package"
+    else
+      try_brew install --formula "$package"
+    fi
+  }
+{{ end -}}
+
   # The tap moved owners. Remove the old alias without forcing removal of
   # installed formulae; Homebrew's refusal remains visible and non-fatal.
   installed_taps=""
@@ -446,7 +456,8 @@ if command -v brew >/dev/null 2>&1; then
     homebrew-zathura/zathura/zathura-pdf-poppler \
     zsh-syntax-highlighting
   install_brew_packages --cask \
-{{ if $profile.installAiTools }}    codex \
+{{ if $profile.installAiTools }}    agentsview \
+    codex \
 {{ end -}}
     font-inconsolata \
     google-chrome \
@@ -458,10 +469,15 @@ if command -v brew >/dev/null 2>&1; then
 {{ end -}}
 {{ if $profile.installRectangle }}    rectangle \
 {{ end -}}
-    shottr \
+{{ if $profile.installStats }}    stats \
+{{ end -}}
 {{ if $profile.installRemoteDesktop }}    windows-app \
-{{ end }}    stats
+{{ end }}    shottr
 
+{{ if $profile.installKata }}  install_brew_agent kata
+{{ end -}}
+{{ if $profile.installRoborev }}  install_brew_agent roborev
+{{ end }}
   if [ "${#brew_failures[@]}" -gt 0 ]; then
     printf '\nWARNING: Homebrew setup is incomplete. Failed requests:\n' >&2
     printf '  %s\n' "${brew_failures[@]}" >&2

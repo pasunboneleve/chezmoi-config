@@ -10,7 +10,7 @@ exit 0
 zsh_path="$(command -v zsh || true)"
 
 if [[ -z "$zsh_path" ]]; then
-  echo "Skipping default shell change: zsh is not installed. Apply with --override-data '{\"installPackages\":true}' to install packages first."
+  echo "Skipping default shell change: zsh is not installed. Enable installPackages in chezmoi edit-config and run chezmoi apply."
   exit 0
 fi
 

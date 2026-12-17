@@ -95,7 +95,8 @@ with tempfile.TemporaryDirectory() as directory:
     desktop = {'profile': 'work', 'installPackages': True, 'chezmoi': {'os': 'darwin'},
                'profiles': {'work': {'installRectangle': True, 'installKarabiner': True, 'gitConfig': True}}}
     managed = set(run('managed', data=desktop).stdout.splitlines())
-    assert {'.gitconfig', '.config/karabiner/karabiner.json'} <= managed
+    assert {'40-configure-git.sh', '.config/karabiner/karabiner.json'} <= managed
+    assert '.gitconfig' not in managed
     for enabled in (False, True):
         desktop['profiles']['work'].update(installRectangle=enabled, installKarabiner=enabled)
         packages = run('execute-template', '--file', str(checkout / 'run_before_10-install-packages.sh.tmpl'), data=desktop).stdout
@@ -114,8 +115,14 @@ with tempfile.TemporaryDirectory() as directory:
     config.write_text('')
     personal = set(run('managed').stdout.splitlines())
     assert '22-install-userland-tools.sh' in personal
+    for platform in ('darwin', 'linux'):
+        userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'),
+                       data={'chezmoi': {'os': platform}}).stdout
+        for installer in ('https://roborev.io/install.sh', 'https://katatracker.com/install.sh'):
+            assert (installer in userland) == (platform == 'linux')
     assert '.gitconfig' not in personal
-    assert not {'.config/git/directories', '.config/git/personal', '40-configure-git.sh'} & personal
+    assert '40-configure-git.sh' in personal
+    assert not {'.config/git/directories', '.config/git/personal'} & personal
     assert '21-install-ghcup.sh' not in personal and '20-install-hx.sh' not in personal
     eager = set(run('managed', data={'profile': 'work', 'profiles': {'work': {'bootstrapHaskell': True}}}).stdout.splitlines())
     assert {'20-install-hx.sh', '21-install-ghcup.sh'} <= eager
@@ -145,8 +152,15 @@ with tempfile.TemporaryDirectory() as directory:
     disabled = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
                    data={'installPackages': True, 'profiles': {'personal': {'emacsConfig': False}}}).stdout
     assert 'exit 0' in disabled and 'emacs_args' not in disabled
+    for selection in ({'installPackages': False},
+                      {'profiles': {'personal': {'installPackages': False}}}):
+        disabled = run('execute-template', '--file', str(checkout / 'run_after_24-bootstrap-emacs.sh.tmpl'),
+                       data=selection).stdout
+        assert 'exit 0' in disabled and 'emacs_args' not in disabled
     for data in ({'profile': 'wrok'}, {'profile': ''}, {'profile': False},
-                 {'profile': 'work', 'profiles': {'work': {'restricted': 'false'}}}):
+                 {'profile': 'work', 'profiles': {'work': {'restricted': 'false'}}},
+                 {'installPackages': 'false'},
+                 {'profiles': {'personal': {'installStats': 'false'}}}):
         assert run('managed', data=data, check=False).returncode != 0
 
     # Execute the real installer with fixture commands; never touch host packages.

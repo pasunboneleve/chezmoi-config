@@ -22,10 +22,33 @@ chezmoi --source . apply --dry-run --verbose
 chezmoi --source . apply
 ```
 
-The selection persists for future applies and updates. `installPackages = true`
-still opts into bulk system packages; the work exclusions filter that installer
-too. Userland tool installers run normally. The work profile also installs
-Emacs if it is missing, using an existing package manager.
+The selection persists for future applies and updates. Both profiles default to
+`installPackages = true`: ordinary system packages are installed during a normal
+apply, with the selected profile's exclusions. Userland tool installers also run.
+The work profile installs Emacs if it is missing, using an existing package manager.
+
+The personal profile enables all optional package categories. The work profile
+retains its named exclusions and enables Rectangle, Karabiner and Stats.
+Both profiles keep account identity values in local files.
+
+To disable the system package bundle on this machine, run `chezmoi edit-config`
+and set `installPackages = false` under `[data]`. To change the bundle or Stats
+for a single profile, use local profile overrides:
+
+```toml
+[data]
+profile = "work"
+
+[data.profiles.work]
+installPackages = false
+installStats = false
+```
+
+Use `[data.profiles.personal]` for personal overrides. The existing top-level
+`[data] installPackages` setting takes precedence over the profile value, including
+an explicit `false`. Remove it to follow profile defaults. Turning off the bundle
+also skips Emacs batch package setup; separate userland installers and the work
+profile's missing-Emacs installer remain controlled by their existing switches.
 
 ## Customize locally
 
@@ -104,10 +127,11 @@ source attributes such as `dot_` or `run_before_`, and replace inherited lists.
 
 ## macOS desktop apps and terminal
 
-Rectangle and Karabiner default to enabled in both profiles. Set
-`installRectangle = false` or `installKarabiner = false` under the selected
-profile to exclude either app. Their installation still requires the bulk
-`installPackages = true` opt-in. For just these two apps, use configured Homebrew:
+Rectangle, Karabiner and Stats default to enabled in both profiles. Set
+`installRectangle = false`, `installKarabiner = false` or `installStats = false`
+under the selected profile to exclude an app independently. Installation requires
+`installPackages = true`, which is now the default. For just the two window and
+keyboard apps, use configured Homebrew:
 
 ```sh
 HOMEBREW_NO_ASK=1 brew install --cask rectangle karabiner-elements
@@ -159,77 +183,42 @@ launchctl kickstart "gui/$(id -u)/gnu.emacs.daemon"
 
 ## Directory-scoped Git identities
 
-`gitConfig = false` is the default in both profiles: chezmoi does not deploy
-`~/.gitconfig`. Its existing settings are preserved. Explicitly opting into
-`gitConfig = true` deploys shared Git preferences without account identity data.
-Work defaults to
-`gitDirectoryIdentities = true`; personal leaves it disabled unless opted in
-under `[data.profiles.personal]`. A setup hook adds one include for
-`~/.config/git/directories` to the global file, without replacing its contents.
-The hook respects `GIT_CONFIG_GLOBAL` when it is set. Repeated applies do not
-add duplicate includes. Set `gitDirectoryIdentities = false` to stop deployment
-and registration; remove the include manually if you want to disable scopes
-already registered on a machine.
+Both installation profiles enable `gitDirectoryIdentities` by default. To skip
+creating the Git identity files, use `chezmoi edit-config` and set
+`gitDirectoryIdentities = false` under the selected profile.
 
-Repositories nested under `~/src/personal/` use `~/.ssh/id_ed25519_personal`
-and identity values from the unmanaged `~/.config/git/personal.local` file.
-Create it locally with your own values:
+Setup creates missing files for repositories under `~/src/personal/` and
+`~/src/work/`. It preserves existing global Git, directory, identity and SSH
+config files. If the global config already exists, setup prints the include to
+add at the end of that file. A new global config gets the include automatically.
+The hook respects `GIT_CONFIG_GLOBAL` and an existing XDG global config.
+With `gitConfig = true`, a newly created global config also gets shared Git
+preferences. Both profiles default to `gitConfig = false`.
 
-```gitconfig
-[user]
-    name = Your Personal Name
-    email = personal@example.invalid
-    signingKey = YOUR-PERSONAL-GPG-FINGERPRINT
-[credential "https://github.com"]
-    username = your-personal-login
-```
-
-The managed personal scope clears inherited author, signing-key and HTTPS
-username defaults before loading this file. Commit creation fails until a
-local author name and email are supplied. Identity values are never stored in
-this repository. Private keys are not created, copied or imported by setup.
-
-Repositories under `~/src/work/` include `~/.config/git/work.local`. Create or
-edit that file locally; chezmoi never manages it. Supply your own values:
+Fill in the blank values in `~/.config/git/personal.local` and
+`~/.config/git/work.local` for profiles seeded by setup:
 
 ```gitconfig
 [user]
     name = Your Name
-    email = your-work-email
-    signingKey = YOUR-WORK-GPG-FINGERPRINT
-[gpg]
-    format = openpgp
-    program = gpg
-[core]
-    sshCommand = ssh -F ~/.config/git/work.ssh.local
-[credential]
-    useHttpPath = true
+    email = your-email
+    signingKey = YOUR-GPG-FINGERPRINT
 [credential "https://github.com"]
-    username = your-work-github-login
+    username = your-github-login
 ```
 
-Create the separate, unmanaged `~/.config/git/work.ssh.local` file:
+Leave the signing key and HTTPS username blank if unused. Supply the name and
+email before making commits in a newly seeded scope. Set
+`commit.gpgSign = true` in the relevant file to enable automatic signing.
+Setup leaves existing GPG and SSH keys in place and creates no keys.
 
-```sshconfig
-Host *
-    IdentityFile ~/.ssh/id_ed25519_work
-    IdentitiesOnly yes
-```
-
-Personal repositories use the managed `~/.config/git/personal.ssh`, which selects
-only `~/.ssh/id_ed25519_personal`. Add any required connection options, such as
-`ProxyJump`, `ProxyCommand` or `UseKeychain`, to the unmanaged
-`~/.config/git/personal.ssh.local`, or directly to your work SSH file. Keep those
-files account-specific: do not include a shared file that adds other identities.
-These dedicated SSH configurations replace the usual SSH config for Git
-operations in their respective trees; unrelated SSH commands keep their defaults.
-
-If this local file is absent, the existing global settings still apply under
-`~/src/work`. Outside both directory trees, the original global settings apply.
-The example SSH key path is yours to choose. Keep the personal and work signing
-keys in your local GPG installation; the scopes select the key used by Git.
-Enable automatic commit signing with `commit.gpgSign = true` in the appropriate
-local file if desired. No signing preference is enabled automatically.
+For a new profile, setup uses an existing `personal.ssh`, `personal.ssh.local`,
+`work.ssh` or `work.ssh.local` in `~/.config/git/` for the matching scope.
+Otherwise, it checks `~/.ssh/` for keys named `id_ed25519_personal`,
+`id_ecdsa_personal` or `id_rsa_personal`, and the equivalent `_work` names.
+It uses the first readable private key in that order to seed a scoped SSH
+config. If no scoped config or key exists, Git uses the normal SSH config.
+Existing profiles keep their SSH commands, which you can edit locally.
 
 Scopes select author and authentication settings; they do not rewrite remote
 repository URLs or log you into GitHub. SSH remotes use the selected key; HTTPS

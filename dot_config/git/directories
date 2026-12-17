@@ -1,4 +1,0 @@
-[includeIf "gitdir:~/src/personal/"]
-    path = personal
-[includeIf "gitdir:~/src/work/"]
-    path = work.local

@@ -2,6 +2,7 @@
 set -euo pipefail
 printf '%s\n' "$*" >> "$BREW_LOG"
 case "$*" in
+  'info --cask kata') exit 1 ;;
   tap) printf '%s\n' zegervdv/zathura homebrew-zathura/zathura ;;
   '--repository d12frosted/emacs-plus') printf '%s\n' "$HOME" ;;
   'untap zegervdv/zathura'|'tap homebrew-zathura/zathura'|'install --formula awscli'|'install --cask codex')
