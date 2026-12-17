@@ -57,7 +57,6 @@ defaults to `true` in `personal` and `false` in `work`:
 
 | Switch | Controls |
 | --- | --- |
-| `installAiTools` | AI CLIs, desktop apps, adapters, skill evaluation and agent configuration |
 | `installBitwarden` | Password-manager CLI and desktop installation |
 | `installCloudflared` | Tunnel package and repository setup |
 | `installTailscale` | Network package, repository setup and service activation |
@@ -66,6 +65,33 @@ defaults to `true` in `personal` and `false` in `work`:
 | `installRoborev` | CLI, configuration, service definitions and activation |
 | `installBeads` | Agent task-tracking CLI |
 
+AI tools have individual switches. Previously configured tools keep their
+profile defaults. Claude Desktop and the two GitHub Copilot installs are opt-in
+in both profiles.
+
+| Switch | Controls |
+| --- | --- |
+| `installAgentsView` | AgentsView cask on macOS |
+| `installChatGPT` | ChatGPT desktop cask on macOS |
+| `installCodex` | Codex installation and local Codex configuration |
+| `installCodexAcp` | Codex ACP adapter |
+| `installClaude` | Claude Desktop cask on macOS |
+| `installClaudeCli` | Claude Code CLI, using its cask on macOS |
+| `installClaudeAcp` | Claude ACP adapter |
+| `installCopilot` | GitHub Copilot CLI, using its cask on macOS |
+| `installCopilotApp` | GitHub Copilot desktop cask on macOS |
+| `installOpenCode` | OpenCode CLI and configuration |
+| `installAntigravity` | Antigravity CLI |
+| `installSkilpel` | Skilpel |
+| `enableGrokShell` | Grok path and Zsh completions |
+| `enableLmStudioShell` | LM Studio CLI path |
+| `manageGeminiConfig` | Gemini configuration files |
+
+The macOS casks also require `installPackages = true`, the default.
+Replace any old local `installAiTools` entry with the individual switches you
+want. During migration, an old value supplies defaults for the previously
+configured tools only. Individual settings take precedence.
+
 Override individual settings without editing the repository:
 
 ```toml
@@ -73,6 +99,7 @@ Override individual settings without editing the repository:
 installEmacs = false # Keep an employer-provided editor installation.
 installRemoteDesktop = true # Enable only if approved for this machine.
 emacsGitTransport = "https"
+installAgentsView = true
 ```
 
 The private Emacs checkout, ordinary executable provisioning, and personal
@@ -238,7 +265,15 @@ git config --get-urlmatch credential https://github.com
 
 ## Git transport
 
-SSH remains the default. Set `emacsGitTransport = "https"` in
+SSH is the default. Remove the HTTPS override to return to SSH for new
+checkouts. Check an existing checkout with
+`git -C ~/.config/emacs remote -v` and update the remote if it still uses HTTPS:
+
+```sh
+git -C ~/.config/emacs remote set-url origin git@github.com:pasunboneleve/emacs.d.git
+```
+
+Set `emacsGitTransport = "https"` in
 `[data.profiles.work]` when SSH is unavailable. This selects the Emacs repository
 URL for the external checkout. Private HTTPS access still
 requires Git credentials. For an existing checkout, update its remote as well:

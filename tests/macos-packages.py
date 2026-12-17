@@ -132,4 +132,25 @@ with tempfile.TemporaryDirectory() as directory:
                             text=True, check=True)
     assert 'installPackages is disabled' in result.stdout
     assert not log.exists()
+
+    config.write_text('[data]\nprofile = "work"\n')
+    ai_casks = {
+        'installAgentsView': 'agentsview', 'installChatGPT': 'chatgpt',
+        'installCodex': 'codex', 'installClaude': 'claude',
+        'installClaudeCli': 'claude-code', 'installCopilot': 'copilot-cli',
+        'installCopilotApp': 'github-copilot-app',
+    }
+    for switch, cask in ai_casks.items():
+        config.write_text(f'[data]\nprofile = "work"\n[data.profiles.work]\n{switch} = true\n')
+        rendered = subprocess.check_output([
+            'chezmoi', '--config', str(config), '--source', str(source),
+            '--override-data', '{"chezmoi":{"os":"darwin"}}', 'execute-template',
+            '--file', str(source / 'run_before_10-install-packages.sh.tmpl'),
+        ], text=True)
+        script.write_text(rendered)
+        log.unlink(missing_ok=True)
+        subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True, check=True)
+        calls = log.read_text().splitlines()
+        requested = {name for name in ai_casks.values() if f'install --cask {name}' in calls}
+        assert requested == {cask}, (switch, requested)
 print('macOS package installer: personal behavior and work exclusions with ordinary tools retained passed')

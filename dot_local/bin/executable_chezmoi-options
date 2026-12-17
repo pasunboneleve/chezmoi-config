@@ -31,6 +31,7 @@ Local overrides: [data.profiles.work] in the chezmoi config.
 Set installPackages = false under [data] to skip the system package bundle on
 this machine, or under the selected profile to skip it for that profile only.
 Set installStats = false there to exclude Stats independently.
+Enable AI tools individually, for example installAgentsView = true.
 Personal enables every optional package category; use [data.profiles.personal]
 for personal overrides. Existing top-level installPackages overrides either profile.
 Use emacsGitTransport = "https" there when SSH cloning is unavailable.

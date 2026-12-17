@@ -115,6 +115,26 @@ with tempfile.TemporaryDirectory() as directory:
     config.write_text('')
     personal = set(run('managed').stdout.splitlines())
     assert '22-install-userland-tools.sh' in personal
+    ai_calls = {
+        'installOpenCode': 'install_js_tool opencode opencode-ai opencode',
+        'installClaudeAcp': 'install_js_tool claude-agent-acp @agentclientprotocol/claude-agent-acp',
+        'installCopilot': 'install_js_tool copilot @github/copilot',
+        'installSkilpel': 'install_skilpel',
+        'installCodexAcp': 'install_codex_acp',
+        'installAntigravity': 'install_antigravity',
+        'installClaudeCli': 'install_claude_cli',
+    }
+    for switch, call in ai_calls.items():
+        selection = {'profile': 'personal', 'chezmoi': {'os': 'linux'},
+                     'profiles': {'personal': {'installAiTools': False, switch: True}}}
+        userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'),
+                       data=selection).stdout
+        assert set(ai_calls.values()).intersection(userland.splitlines()) == {call}, switch
+    selection = {'profile': 'work', 'chezmoi': {'os': 'linux'},
+                 'profiles': {'personal': {'installAiTools': True, 'installCopilot': True}}}
+    userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'),
+                   data=selection).stdout
+    assert not set(ai_calls.values()).intersection(userland.splitlines())
     for platform in ('darwin', 'linux'):
         userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'),
                        data={'chezmoi': {'os': platform}}).stdout

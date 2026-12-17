@@ -356,7 +356,7 @@ if command -v dnf >/dev/null 2>&1; then
     remove_legacy_userland_typst
     install_epson_v300_driver
     {{ if $profile.installBitwarden }}install_bitwarden_desktop_rpm{{ end }}
-    {{ if $profile.installAiTools }}install_codex_desktop_rpm{{ end }}
+    {{ if $profile.installCodex }}install_codex_desktop_rpm{{ end }}
     enable_docker_service
     {{ if $profile.installTailscale }}enable_tailscale_service{{ end }}
     configure_xremap_permissions
@@ -473,14 +473,23 @@ if command -v brew >/dev/null 2>&1; then
     homebrew-zathura/zathura/zathura-pdf-poppler \
     zsh-syntax-highlighting
   install_brew_packages --cask \
-{{ if $profile.installAiTools }}    agentsview \
-    codex \
+{{ if $profile.installAgentsView }}    agentsview \
+{{ end -}}
+{{ if $profile.installCodex }}    codex \
+{{ end -}}
+{{ if $profile.installClaude }}    claude \
+{{ end -}}
+{{ if $profile.installClaudeCli }}    claude-code \
+{{ end -}}
+{{ if $profile.installCopilot }}    copilot-cli \
+{{ end -}}
+{{ if $profile.installCopilotApp }}    github-copilot-app \
 {{ end -}}
     font-inconsolata \
     google-chrome \
     ghostty \
     google-cloud-sdk \
-{{ if $profile.installAiTools }}    chatgpt \
+{{ if $profile.installChatGPT }}    chatgpt \
 {{ end -}}
 {{ if $profile.installKarabiner }}    karabiner-elements \
 {{ end -}}

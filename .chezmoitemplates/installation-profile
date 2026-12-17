@@ -20,7 +20,33 @@
 {{- if not (hasKey $profile "restricted") -}}
 {{- fail (printf "Installation profile %q must define restricted" $name) -}}
 {{- end -}}
-{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" "installAiTools" "installBitwarden" "installHaskell" "installCloudflared" "installTailscale" "installRemoteDesktop" "installKata" "installRoborev" "installBeads" "installRectangle" "installKarabiner" "gitConfig" "gitDirectoryIdentities" "bootstrapHaskell" "preferBrew" "useSystemCa" -}}
+{{- range $key := list "restricted" "installEmacs" "emacsConfig" "emacsToolInstallation" "emacsPrivateConfig" "installBitwarden" "installHaskell" "installCloudflared" "installTailscale" "installRemoteDesktop" "installKata" "installRoborev" "installBeads" "installRectangle" "installKarabiner" "gitConfig" "gitDirectoryIdentities" "bootstrapHaskell" "preferBrew" "useSystemCa" -}}
+{{- if not (kindIs "bool" (get $profile $key)) -}}
+{{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
+{{- end -}}
+{{- end -}}
+{{- /* Preserve existing local selections during migration. Explicit tool flags win. */ -}}
+{{- $existingAiDefault := ne $name "work" -}}
+{{- $aiSelections := $profile -}}
+{{- if eq $name "work" -}}
+{{- /* Personal machine overrides must not opt work into AI tools. */ -}}
+{{- $aiSelections = index .profiles $name -}}
+{{- end -}}
+{{- if hasKey $aiSelections "installAiTools" -}}
+{{- if not (kindIs "bool" $aiSelections.installAiTools) -}}
+{{- fail "Legacy installAiTools must be a boolean; replace it with individual tool switches" -}}
+{{- end -}}
+{{- $existingAiDefault = $aiSelections.installAiTools -}}
+{{- end -}}
+{{- $_ := unset $profile "installAiTools" -}}
+{{- $existingAi := list "installAgentsView" "installChatGPT" "installCodex" "installCodexAcp" "installClaudeCli" "installClaudeAcp" "installOpenCode" "installAntigravity" "installSkilpel" "enableGrokShell" "enableLmStudioShell" "manageGeminiConfig" -}}
+{{- $newAi := list "installClaude" "installCopilot" "installCopilotApp" -}}
+{{- range $key := concat $existingAi $newAi -}}
+{{- if hasKey $aiSelections $key -}}
+{{- $_ := set $profile $key (get $aiSelections $key) -}}
+{{- else -}}
+{{- $_ := set $profile $key (and (has $key $existingAi) $existingAiDefault) -}}
+{{- end -}}
 {{- if not (kindIs "bool" (get $profile $key)) -}}
 {{- fail (printf "Installation profile %q must define boolean %s" $name $key) -}}
 {{- end -}}
