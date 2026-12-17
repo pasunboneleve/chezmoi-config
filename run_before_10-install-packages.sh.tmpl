@@ -398,11 +398,28 @@ if command -v brew >/dev/null 2>&1; then
 {{ if or $profile.installRoborev $profile.installKata -}}
   install_brew_agent() {
     local package="$1"
+    local failures="${#brew_failures[@]}" brew_prefix legacy backup
     if brew info --cask "$package" >/dev/null 2>&1; then
       try_brew install --cask "$package"
     else
       try_brew install --formula "$package"
     fi
+    if [[ "${#brew_failures[@]}" != "$failures" ]]; then
+      return
+    fi
+    if ! brew_prefix="$(brew --prefix)" || [[ ! -x "$brew_prefix/bin/$package" ]]; then
+      brew_failures+=("locate Homebrew executable for $package")
+      return
+    fi
+    for legacy in "$HOME/.local/bin/$package" "$HOME/go/bin/$package"; do
+      if [[ -x "$legacy" && ! "$legacy" -ef "$brew_prefix/bin/$package" ]]; then
+        if backup="$(mktemp -d "$legacy.chezmoi-backup.XXXXXXXX")" && mv "$legacy" "$backup/"; then
+          printf 'Preserved the old %s executable in %s\n' "$package" "$backup"
+        else
+          brew_failures+=("preserve old executable $legacy")
+        fi
+      fi
+    done
   }
 {{ end -}}
 
