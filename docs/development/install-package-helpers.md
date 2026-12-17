@@ -31,7 +31,9 @@ Beads.
 On macOS, the system package hook installs the AgentsView cask when AI tools
 are enabled. It installs Kata and RoboRev through the configured Homebrew
 when their switches are enabled. It prefers a cask when available and uses the
-formula otherwise. A failed Homebrew install is reported with the other package
+formula otherwise. Once the Homebrew executable is available, setup moves old
+copies from `~/.local/bin` and `~/go/bin` into backup directories so they cannot
+shadow it. A failed Homebrew install is reported with the other package
 failures. On Linux, Kata and RoboRev use the upstream release installers.
 The Linux Kata and Roborev user services
 use an explicit PATH that prefers `~/.local/bin`, then local Bun, Cargo, and Go

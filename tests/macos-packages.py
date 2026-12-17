@@ -29,6 +29,14 @@ with tempfile.TemporaryDirectory() as directory:
     brew = work / 'brew'
     shutil.copy2(source / 'tests/fixtures/brew-packages', brew)
     brew.chmod(0o755)
+    brew_bin = work / 'brew-prefix/bin'
+    brew_bin.mkdir(parents=True)
+    for tool in ('kata', 'roborev'):
+        (brew_bin / tool).touch(mode=0o755)
+    old_kata = work / 'go/bin/kata'
+    old_kata.parent.mkdir(parents=True)
+    old_kata.write_text('old Kata fixture')
+    old_kata.chmod(0o755)
     for failing in ('0', '1'):
         log = work / f'brew-{failing}.log'
         env = dict(os.environ, HOME=str(work), PATH=f'{work}:/usr/bin:/bin',
@@ -48,6 +56,12 @@ with tempfile.TemporaryDirectory() as directory:
         assert 'install --formula kata' in calls
         assert 'install --formula roborev' not in calls
         assert 'install --cask kata' not in calls
+        assert not old_kata.exists()
+        assert [backup.read_text() for backup in old_kata.parent.glob('kata.chezmoi-backup.*/kata')] == [
+            'old Kata fixture']
+        resolved = subprocess.check_output(['bash', '-c', 'command -v kata'], text=True,
+                                           env=dict(env, PATH=f'{old_kata.parent}:{brew_bin}:/usr/bin:/bin'))
+        assert resolved.strip() == str(brew_bin / 'kata')
         assert 'Emacs batch setup' not in result.stdout
         if failing == '1':
             assert 'exit 42' in result.stderr
