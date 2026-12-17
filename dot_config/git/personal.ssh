@@ -1,6 +1,0 @@
-Host *
-    IdentityFile ~/.ssh/id_ed25519_personal
-    IdentitiesOnly yes
-
-# Optional account-specific connection settings, kept outside chezmoi.
-Include ~/.config/git/personal.ssh.local

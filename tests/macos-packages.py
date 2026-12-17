@@ -42,8 +42,12 @@ with tempfile.TemporaryDirectory() as directory:
         assert 'install --formula zsh-syntax-highlighting' in calls
         assert 'install --formula d12frosted/emacs-plus/emacs-plus@99' in calls
         assert 'install --cask windows-app' in calls
-        for package in ('rectangle', 'karabiner-elements', 'stats', 'codex', 'chatgpt'):
+        for package in ('rectangle', 'karabiner-elements', 'stats', 'codex', 'chatgpt',
+                        'agentsview', 'roborev'):
             assert f'install --cask {package}' in calls
+        assert 'install --formula kata' in calls
+        assert 'install --formula roborev' not in calls
+        assert 'install --cask kata' not in calls
         assert 'Emacs batch setup' not in result.stdout
         if failing == '1':
             assert 'exit 42' in result.stderr
@@ -72,8 +76,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert 'install --formula cloudflared' not in calls
     for package in ('rectangle', 'karabiner-elements', 'stats'):
         assert f'install --cask {package}' in calls
-    for package in ('windows-app', 'codex', 'chatgpt'):
+    for package in ('windows-app', 'codex', 'chatgpt', 'agentsview', 'roborev', 'kata'):
         assert f'install --cask {package}' not in calls
+        assert f'install --formula {package}' not in calls
     for profile in ('personal', 'work'):
         for settings, expected in (
                 ({'profiles': {profile: {'installStats': False}}}, 'no-stats'),
@@ -100,4 +105,17 @@ with tempfile.TemporaryDirectory() as directory:
                 assert 'install --cask rectangle' in calls
                 assert 'install --cask karabiner-elements' in calls
                 assert ('install --cask stats' in calls) == (expected == 'all')
+
+    config.write_text('[data]\ninstallPackages = false\n')
+    disabled = subprocess.check_output([
+        'chezmoi', '--config', str(config), '--source', str(source),
+        '--override-data', '{"chezmoi":{"os":"darwin"}}', 'execute-template',
+        '--file', str(source / 'run_before_10-install-packages.sh.tmpl'),
+    ], text=True)
+    script.write_text(disabled)
+    log.unlink(missing_ok=True)
+    result = subprocess.run(['bash', str(script)], env=env, capture_output=True,
+                            text=True, check=True)
+    assert 'installPackages is disabled' in result.stdout
+    assert not log.exists()
 print('macOS package installer: personal behavior and work exclusions with ordinary tools retained passed')

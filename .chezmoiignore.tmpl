@@ -22,14 +22,8 @@ tmp/
 .aws/
 .kata.toml
 
-{{ if not $profile.gitDirectoryIdentities }}
-.config/git/directories
-.config/git/personal
-.config/git/personal.ssh
+{{ if not (or $profile.gitDirectoryIdentities $profile.gitConfig) }}
 40-configure-git.sh
-{{ end }}
-{{ if not $profile.gitConfig }}
-.gitconfig
 {{ end }}
 {{ if not $profile.installKarabiner }}
 .config/karabiner/

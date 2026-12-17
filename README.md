@@ -27,11 +27,8 @@ For a work machine, select the profile with named tool exclusions using
 selection, local customization, and exclusions. The default `personal` profile
 retains the existing setup.
 
-Both profiles install system packages by default. To skip that bundle:
-
-```sh
-chezmoi --source . --override-data '{"installPackages":false}' apply
-```
+System packages are installed by default. To skip that bundle on this machine,
+run `chezmoi edit-config` and set `installPackages = false` under `[data]`.
 
 Normal `chezmoi --source . apply` also runs userland tool installers for tools
 that do not need system package-manager privileges, including Rust, Node,
@@ -46,7 +43,7 @@ can skip that external checkout and the Emacs batch setup:
 
 ```sh
 chezmoi --source . \
-  --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
+  --override-data '{"skipEmacsConfig":true}' apply
 ```
 
 Installer helper usage is documented in

@@ -2,11 +2,12 @@
 
 [`run_before_10-install-packages.sh.tmpl`](../../run_before_10-install-packages.sh.tmpl)
 is a [chezmoi](https://www.chezmoi.io/) script template for system package-manager
-work. Both profiles enable `installPackages` by default. To skip system packages
-for one apply:
+work. All profiles default to installing system packages. To skip the bundle
+on this machine, run `chezmoi edit-config` and set:
 
-```sh
-chezmoi --source . --override-data '{"installPackages":false}' apply
+```toml
+[data]
+installPackages = false
 ```
 
 After this configuration has been applied, run `chezmoi-options` to display
@@ -27,8 +28,12 @@ owns Node through the configured provider, Rust through rustup, prebuilt binarie
 Go/Cargo/Bun/uv-installed CLIs, and remote script installers such as Roborev and
 Beads.
 
-Kata is installed from the upstream prebuilt release installer at
-`https://katatracker.com/install.sh`. The Linux Kata and Roborev user services
+On macOS, the system package hook installs the AgentsView cask when AI tools
+are enabled. It installs Kata and RoboRev through the configured Homebrew
+when their switches are enabled. It prefers a cask when available and uses the
+formula otherwise. A failed Homebrew install is reported with the other package
+failures. On Linux, Kata and RoboRev use the upstream release installers.
+The Linux Kata and Roborev user services
 use an explicit PATH that prefers `~/.local/bin`, then local Bun, Cargo, and Go
 directories, so the daemons use the intended release binaries and can locate
 installed review agents.
@@ -185,7 +190,7 @@ Set `skipEmacsConfig` to skip both checkout and batch initialization:
 
 ```sh
 chezmoi --source . \
-  --override-data '{"installPackages":true,"skipEmacsConfig":true}' apply
+  --override-data '{"skipEmacsConfig":true}' apply
 ```
 
 ## `configure_xremap_permissions`
