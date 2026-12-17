@@ -28,8 +28,8 @@ owns Node through the configured provider, Rust through rustup, prebuilt binarie
 Go/Cargo/Bun/uv-installed CLIs, and remote script installers such as Roborev and
 Beads.
 
-On macOS, the system package hook installs the AgentsView cask when AI tools
-are enabled. It installs Kata and RoboRev through the configured Homebrew
+On macOS, the system package hook installs the AgentsView cask when
+`installAgentsView` is enabled. It installs Kata and RoboRev through the configured Homebrew
 when their switches are enabled. It prefers a cask when available and uses the
 formula otherwise. Once the Homebrew executable is available, setup moves old
 copies from `~/.local/bin` and `~/go/bin` into backup directories so they cannot

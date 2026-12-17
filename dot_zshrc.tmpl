@@ -25,7 +25,7 @@ bindkey '^[[1;5D' backward-word
 bindkey '^[[3;5~' kill-word
 bindkey '^H' backward-kill-word
 
-{{ if $profile.installAiTools -}}
+{{ if $profile.enableGrokShell -}}
 [[ -d "$HOME/.grok/completions/zsh" ]] && fpath=("$HOME/.grok/completions/zsh" "${fpath[@]}")
 {{ end -}}
 autoload -Uz compinit

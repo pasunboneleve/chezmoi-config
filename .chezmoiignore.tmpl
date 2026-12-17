@@ -42,17 +42,23 @@ Library/LaunchAgents/io.roborev.daemon.plist
 .config/systemd/user/roborev.service
 .roborev/
 {{ end }}
-{{ if not $profile.installAiTools }}
+{{ if not $profile.installCodex }}
 .local/bin/install-codex-latest
+{{ end }}
+{{ if not (or $profile.installClaude $profile.installClaudeCli) }}
 .claude/
-.gemini/
-.opencode/
-.config/opencode/
 .config/claude/
 .config/Claude/
+{{ end }}
+{{ if not $profile.manageGeminiConfig }}
+.gemini/
+{{ end }}
+{{ if not $profile.installOpenCode }}
+.opencode/
+.config/opencode/
 .local/share/opencode/
 {{ end }}
-{{ if not (or $profile.installAiTools $profile.installRoborev) }}
+{{ if not (or $profile.installCodex $profile.installRoborev) }}
 23-enforce-agent-configs.sh
 .local/bin/enforce-agent-configs
 {{ end }}
