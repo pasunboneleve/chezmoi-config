@@ -342,6 +342,7 @@ if command -v dnf >/dev/null 2>&1; then
 {{ end -}}
       restic \
       ripgrep \
+      tree \
 {{ if $profile.installTailscale }}      tailscale \
 {{ end -}}
       typst \
@@ -367,7 +368,7 @@ elif command -v apt-get >/dev/null 2>&1; then
     echo "Skipping APT packages because sudo is unavailable or authentication failed."
   else
     run_with_colored_errors sudo apt-get update
-    run_with_colored_errors sudo apt-get install -y bash-completion emacs curl direnv pandoc zsh
+    run_with_colored_errors sudo apt-get install -y bash-completion emacs curl direnv pandoc tree zsh
   fi
 fi
 
@@ -469,6 +470,7 @@ if command -v brew >/dev/null 2>&1; then
     restic \
     ripgrep \
     starship \
+    tree \
     zoxide \
     zsh-autosuggestions \
     homebrew-zathura/zathura/zathura \
