@@ -82,6 +82,9 @@ OpenAI's latest `chatgpt` RPM on Fedora and the `chatgpt` cask on macOS.
 - `~/.config/direnv/direnvrc`
 - `~/.config/emacs` from `github.com/pasunboneleve/emacs.d`
 - `~/.roborev/config.toml`, with `server_addr` enforced as `unix://`
+- macOS: persistent AgentsView and RoboRev services with loopback web ports
+  4601 and 4602 respectively. When Kenn is already configured, its app port
+  overrides are merged into its existing config without replacing Homebrew apps.
 - Linux-only `~/.config/xremap/xremap.yml`
 - Linux-only `~/.config/xkb` overlay (`brctrl`) and GNOME sources `au` plus `brctrl`
 - Linux-only user services:
