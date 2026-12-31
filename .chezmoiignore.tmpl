@@ -37,6 +37,9 @@ tmp/
 Library/LaunchAgents/go.kenn.kata.daemon.plist
 .config/systemd/user/kata.service
 {{ end }}
+{{ if not $profile.installAgentsView }}
+Library/LaunchAgents/io.kenn.agentsview.plist
+{{ end }}
 {{ if not $profile.installRoborev }}
 Library/LaunchAgents/io.roborev.daemon.plist
 .config/systemd/user/roborev.service

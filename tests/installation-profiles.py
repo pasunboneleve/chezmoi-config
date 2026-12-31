@@ -42,7 +42,8 @@ with tempfile.TemporaryDirectory() as directory:
                      '.claude/settings.json', '.config/systemd/user/kata.service',
                      '.config/systemd/user/roborev.service',
                      'Library/LaunchAgents/go.kenn.kata.daemon.plist',
-                     'Library/LaunchAgents/io.roborev.daemon.plist'}
+                     'Library/LaunchAgents/io.roborev.daemon.plist',
+                     'Library/LaunchAgents/io.kenn.agentsview.plist'}
         if platform == 'linux':
             required.update({'.config/systemd/user/emacs.service',
                              '.local/share/applications/emacs-client.desktop'})

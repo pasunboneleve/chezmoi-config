@@ -1,3 +1,7 @@
+[kennAppPorts]
+agentsview = 4601
+roborev = 4602
+
 [profiles.personal]
 installPackages = true
 installStats = true
