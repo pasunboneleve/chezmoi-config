@@ -1,0 +1,12 @@
+[Unit]
+Description=AgentsView session viewer
+
+[Service]
+Type=exec
+Environment=PATH=%h/.local/bin:%h/.bun/bin:%h/.cargo/bin:%h/go/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env agentsview serve --host 127.0.0.1 --port {{ .kennAppPorts.agentsview }} --no-browser --replace
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

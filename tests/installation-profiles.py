@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as directory:
         forbidden = {'.gitconfig', '20-install-hx.sh', '21-install-ghcup.sh', '23-enforce-agent-configs.sh',
                      '.local/bin/install-codex-latest', '.local/bin/enforce-agent-configs',
                      '.claude/settings.json', '.config/systemd/user/kata.service',
-                     '.config/systemd/user/roborev.service',
+                     '.config/systemd/user/roborev.service', '.config/systemd/user/agentsview.service',
                      'Library/LaunchAgents/go.kenn.kata.daemon.plist',
                      'Library/LaunchAgents/io.roborev.daemon.plist',
                      'Library/LaunchAgents/io.kenn.agentsview.plist'}
@@ -75,6 +75,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert call not in userland.splitlines()
         for call in ('install_js_tool bw @bitwarden/cli bitwarden-cli', 'install_js_tool opencode opencode-ai opencode',
                      '  install_from_script roborev https://roborev.io/install.sh',
+                     '  install_from_script agentsview https://agentsview.io/install.sh',
                      '  install_from_script beads https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh'):
             assert call not in userland.splitlines()
         env_source = run('execute-template', '--file', str(checkout / 'dot_config/shell/env.tmpl'), data=data).stdout
@@ -139,8 +140,20 @@ with tempfile.TemporaryDirectory() as directory:
     for platform in ('darwin', 'linux'):
         userland = run('execute-template', '--file', str(checkout / 'run_after_22-install-userland-tools.sh.tmpl'),
                        data={'chezmoi': {'os': platform}}).stdout
-        for installer in ('https://roborev.io/install.sh', 'https://katatracker.com/install.sh'):
+        for installer in ('https://roborev.io/install.sh', 'https://katatracker.com/install.sh',
+                          'https://agentsview.io/install.sh'):
             assert (installer in userland) == (platform == 'linux')
+    for profile, enabled in (('personal', True), ('work', False)):
+        selection = {'profile': profile, 'chezmoi': {'os': 'linux'}}
+        managed = set(run('managed', data=selection).stdout.splitlines())
+        assert ('.config/systemd/user/agentsview.service' in managed) == enabled
+        assert 'Library/LaunchAgents/io.kenn.agentsview.plist' not in managed
+        selection['profiles'] = {profile: {'installAgentsView': not enabled}}
+        managed = set(run('managed', data=selection).stdout.splitlines())
+        assert ('.config/systemd/user/agentsview.service' in managed) != enabled
+    unit = run('execute-template', '--file', str(checkout / 'dot_config/systemd/user/agentsview.service.tmpl'),
+               data={'chezmoi': {'os': 'linux'}, 'kennAppPorts': {'agentsview': 4611}}).stdout
+    assert 'ExecStart=/usr/bin/env agentsview serve --host 127.0.0.1 --port 4611 --no-browser --replace' in unit
     assert '.gitconfig' not in personal
     assert '40-configure-git.sh' in personal
     assert not {'.config/git/directories', '.config/git/personal'} & personal

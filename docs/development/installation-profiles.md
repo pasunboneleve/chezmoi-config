@@ -71,7 +71,7 @@ in both profiles.
 
 | Switch | Controls |
 | --- | --- |
-| `installAgentsView` | AgentsView cask and persistent local web service on macOS |
+| `installAgentsView` | AgentsView CLI on Linux, cask on macOS, and persistent local web service on both |
 | `installChatGPT` | ChatGPT desktop cask on macOS |
 | `installCodex` | Codex installation and local Codex configuration |
 | `installCodexAcp` | Codex ACP adapter |

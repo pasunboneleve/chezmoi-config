@@ -7,6 +7,8 @@ export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
 
 failed=0
 
+{{ template "kenn-app-ports.sh" . }}
+
 enable_service() {
   local service="$1"
   local required_command="${2:-}"
@@ -46,8 +48,19 @@ if command -v systemctl >/dev/null 2>&1; then
   enable_service kata.service kata
   {{ end -}}
   {{ if $profile.installRoborev -}}
-  enable_service roborev.service roborev
+  if command -v roborev >/dev/null 2>&1; then
+    roborev config set --global web.listen "127.0.0.1:{{ .kennAppPorts.roborev }}"
+    set_kenn_app_port roborev {{ .kennAppPorts.roborev }}
+    enable_service roborev.service roborev restart
+  fi
   {{ end -}}
+  {{ if $profile.installAgentsView -}}
+  if command -v agentsview >/dev/null 2>&1; then
+    set_kenn_app_port agentsview {{ .kennAppPorts.agentsview }}
+    enable_service agentsview.service agentsview restart
+  fi
+  {{ end -}}
+  restart_kenn_if_changed
 else
   echo "Skipping user services: systemctl is not installed."
 fi
