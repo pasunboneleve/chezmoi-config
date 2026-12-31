@@ -35,10 +35,11 @@ with tempfile.TemporaryDirectory() as directory:
     kenn_config = home / '.kenn/config.toml'
     kenn_config.parent.mkdir()
     initial_config = '[updates]\nautomatic = true\n\n[apps.agentsview]\nport = 50780\nhealth_path = "/health"\n\n[apps.custom]\nport = 9999\n'
-    kenn_config.write_text(initial_config)
+    expected_config = initial_config.replace('50780', '4601') + '\n[apps.roborev]\nport = 4602\n'
     for profile in ('personal', 'work'):
         for platform, template in (('linux', 'run_after_50-user-services-linux.sh.tmpl'),
                                    ('darwin', 'run_after_51-configure-macos.sh.tmpl')):
+            kenn_config.write_text(initial_config)
             rendered = subprocess.check_output(command + ['--override-data', json.dumps({
                 'profile': profile, 'chezmoi': {'os': platform}}),
                 'execute-template', '--file', str(source / template)], text=True)
@@ -61,20 +62,28 @@ with tempfile.TemporaryDirectory() as directory:
             assert ('emacs.service' if platform == 'linux' else 'gnu.emacs.daemon') in calls
             for agent in ('kata', 'roborev'):
                 assert (agent in calls) == (profile == 'personal'), (profile, platform, calls)
+            service = 'agentsview.service' if platform == 'linux' else 'io.kenn.agentsview'
+            assert (service in calls) == (profile == 'personal'), calls
+            if profile == 'personal':
+                assert 'roborev config set --global web.listen 127.0.0.1:4602' in calls
+                if platform == 'linux':
+                    assert 'systemctl --user restart agentsview.service' in calls
+                    assert 'systemctl --user restart roborev.service' in calls
+                assert kenn_config.read_text() == expected_config
+                assert 'kenn daemon restart' in calls
+                log.write_text('')
+                subprocess.run([shutil.which('bash'), str(script)], env=env, check=True, capture_output=True)
+                assert kenn_config.read_text() == expected_config
+                assert 'kenn daemon restart' not in log.read_text()
+                kenn_config.unlink()
+                log.write_text('')
+                subprocess.run([shutil.which('bash'), str(script)], env=env, check=True, capture_output=True)
+                assert not kenn_config.exists()
+                assert 'kenn daemon restart' not in log.read_text()
+            else:
+                assert kenn_config.read_text() == initial_config
+                assert 'kenn daemon restart' not in calls
             if platform == 'darwin':
-                assert ('io.kenn.agentsview' in calls) == (profile == 'personal'), calls
-                if profile == 'personal':
-                    assert 'roborev config set --global web.listen 127.0.0.1:4602' in calls
-                    expected_config = initial_config.replace('50780', '4601') + '\n[apps.roborev]\nport = 4602\n'
-                    assert kenn_config.read_text() == expected_config
-                    assert 'kenn daemon restart' in calls
-                    log.write_text('')
-                    subprocess.run([shutil.which('bash'), str(script)], env=env, check=True, capture_output=True)
-                    assert kenn_config.read_text() == expected_config
-                    assert 'kenn daemon restart' not in log.read_text()
-                else:
-                    assert kenn_config.read_text() == expected_config
-                    assert 'kenn daemon restart' not in calls
                 assert (home / 'Applications/Emacs.app').resolve() == cask_app.resolve()
                 assert not old_config.exists()
                 backups = list(home.glob('.emacs.d.chezmoi-backup.*/config/private-settings.el'))

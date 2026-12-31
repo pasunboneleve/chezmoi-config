@@ -103,55 +103,7 @@ if link_emacs_app; then
 else
   echo "WARNING: Emacs GUI and daemon setup is incomplete." >&2
 fi
-# Kenn is optional; keep package ownership with Homebrew.
-# Update only the requested port in Kenn's existing TOML section.
-set_kenn_app_port() {
-  local app="$1" port="$2"
-  local config="${KENN_HOME:-$HOME/.kenn}/config.toml"
-  local output
-  [[ -f "$config" ]] || return 0
-  output="$(mktemp "${config}.XXXXXX")"
-  if ! awk -v app="$app" -v port="$port" '
-    function finish() {
-      if (active && !written) print "port = " port
-    }
-    /^[[:space:]]*\[/ {
-      finish()
-      header = $0
-      sub(/[[:space:]]+#.*$/, "", header)
-      gsub(/[[:space:]]/, "", header)
-      active = (header == "[apps." app "]")
-      if (active) found = 1
-      written = 0
-    }
-    active && /^[[:space:]]*port[[:space:]]*=/ {
-      if (!written) print "port = " port
-      written = 1
-      next
-    }
-    { print }
-    END {
-      finish()
-      if (!found) {
-        print ""
-        print "[apps." app "]"
-        print "port = " port
-      }
-    }
-  ' "$config" > "$output"; then
-    rm -f "$output"
-    return 1
-  fi
-  if cmp -s "$config" "$output"; then
-    rm -f "$output"
-  else
-    mv "$output" "$config"
-    kenn_config_changed=true
-  fi
-}
-
-kenn_config_changed=false
-
+{{ template "kenn-app-ports.sh" . }}
 {{ if $profile.installKata -}}
 enable_launchagent go.kenn.kata.daemon kata
 {{ end -}}
@@ -168,7 +120,5 @@ if command -v agentsview >/dev/null 2>&1; then
   enable_launchagent io.kenn.agentsview agentsview
 fi
 {{ end -}}
-if [[ "$kenn_config_changed" == true ]] && command -v kenn >/dev/null 2>&1; then
-  kenn daemon restart || echo "WARNING: restart Kenn manually to reload app ports." >&2
-fi
+restart_kenn_if_changed
 {{ end -}}
