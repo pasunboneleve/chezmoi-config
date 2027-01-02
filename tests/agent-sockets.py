@@ -66,6 +66,13 @@ with tempfile.TemporaryDirectory(dir='/tmp') as directory:
         tool.chmod(0o700)
         return path
 
+    quoted = legacy.replace('approval_policy', '"approval_policy"').replace(
+        'approvals_reviewer', "'approvals_reviewer'")
+    config.write_text(quoted)
+    run(enforce)
+    choices = tomllib.loads(config.read_text())
+    assert choices['approval_policy'] == 'untrusted' and choices['approvals_reviewer'] == 'user'
+    config.write_text(legacy)
     run(enforce)
     initial = config.read_text()
     for generation in ('one', 'two'):
@@ -93,7 +100,10 @@ with tempfile.TemporaryDirectory(dir='/tmp') as directory:
     config.write_text(links)
     assert not run() and config.read_text() == result
     for custom in (initial.replace('true', 'false'), initial.replace('workspace-write', 'read-only'),
-                   result.replace('"allow"', '"deny"'), 'model = "custom"\n'):
+                   result.replace('"allow"', '"deny"'), 'model = "custom"\n',
+                   'features = false', 'permissions = []',
+                   'default_permissions = "development"\npermissions.development = 1',
+                   'default_permissions = "development"\npermissions.development.network = []'):
         config.write_text(custom)
         assert 'Skipping' in run() and config.read_text() == custom
     config.write_text(initial)

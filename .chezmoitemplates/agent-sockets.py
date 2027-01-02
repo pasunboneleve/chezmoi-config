@@ -55,17 +55,25 @@ def socket_block(sockets, managed=True):
     return header + '\n' + comment + entries
 
 
+def table(parent, key):
+    value = parent.setdefault(key, {})
+    if not isinstance(value, dict):
+        raise ValueError(f'expected a table for {key}')
+    return value
+
+
 def updated(text, sockets):
     # Only migrate the unrestricted workspace policy. Compare parsed TOML
     # before publishing so a textual match inside another table cannot win.
     expected = tomllib.loads(text)
-    profiles = expected.setdefault('permissions', {})
-    features = expected.setdefault('features', {})
+    profiles = table(expected, 'permissions')
+    features = table(expected, 'features')
     if features.get('network_proxy', True) is not True:
         raise ValueError('custom network proxy settings')
     if 'development' not in profiles:
         if (expected.get('sandbox_mode') != 'workspace-write'
-                or expected.get('sandbox_workspace_write') != {'network_access': True}
+                or table(expected, 'sandbox_workspace_write') != {'network_access': True}
+                or expected['sandbox_workspace_write']['network_access'] is not True
                 or 'default_permissions' in expected):
             raise ValueError('no compatible network-enabled workspace policy')
         del expected['sandbox_mode'], expected['sandbox_workspace_write']
@@ -88,7 +96,7 @@ enabled = true
     else:
         if expected.get('default_permissions') != 'development':
             raise ValueError('another profile is active')
-        network = profiles['development'].get('network', {})
+        network = table(table(profiles, 'development'), 'network')
         if (profiles['development'].get('extends') != ':workspace'
                 or network.get('enabled') is not True
                 or network.get('domains') != {'*': 'allow'}

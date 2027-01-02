@@ -141,8 +141,8 @@ ensure_codex_config() {
       }
     }
 
-    !in_section && /^[[:space:]]*approvals_reviewer[[:space:]]*=/ { reviewer = 1 }
-    !in_section && /^[[:space:]]*approval_policy[[:space:]]*=/ { policy = 1 }
+    !in_section && /^[[:space:]]*(approvals_reviewer|"approvals_reviewer"|\047approvals_reviewer\047)[[:space:]]*=/ { reviewer = 1 }
+    !in_section && /^[[:space:]]*(approval_policy|"approval_policy"|\047approval_policy\047)[[:space:]]*=/ { policy = 1 }
     !in_section && /^[[:space:]]*(model_reasoning_effort|model)[[:space:]]*=/ {
       next
     }
