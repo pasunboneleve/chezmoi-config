@@ -80,3 +80,7 @@ Library/LaunchAgents/io.roborev.daemon.plist
 Library/
 Applications/
 {{ end }}
+
+{{ if not (and (eq .chezmoi.os "darwin") $profile.installCodex $profile.installKata $profile.installRoborev) }}
+53-codex-sockets.sh
+{{ end }}

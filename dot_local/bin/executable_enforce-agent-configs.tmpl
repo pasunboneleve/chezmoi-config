@@ -89,9 +89,9 @@ ensure_codex_config() {
   awk '
     function print_managed_block() {
       print "model_reasoning_effort = \"medium\""
-      print "approvals_reviewer = \"auto_review\""
+      if (!reviewer) print "approvals_reviewer = \"auto_review\""
       print "model = \"gpt-5.4\""
-      print "approval_policy = \"on-request\""
+      if (!policy) print "approval_policy = \"on-request\""
       print ""
       print "[mcp_servers.github]"
       print "url = \"https://api.githubcopilot.com/mcp/\""
@@ -141,7 +141,9 @@ ensure_codex_config() {
       }
     }
 
-    !in_section && (/^[[:space:]]*model_reasoning_effort[[:space:]]*=/ || /^[[:space:]]*approvals_reviewer[[:space:]]*=/ || /^[[:space:]]*model[[:space:]]*=/ || /^[[:space:]]*approval_policy[[:space:]]*=/) {
+    !in_section && /^[[:space:]]*approvals_reviewer[[:space:]]*=/ { reviewer = 1 }
+    !in_section && /^[[:space:]]*approval_policy[[:space:]]*=/ { policy = 1 }
+    !in_section && /^[[:space:]]*(model_reasoning_effort|model)[[:space:]]*=/ {
       next
     }
 
@@ -163,6 +165,7 @@ ensure_codex_config() {
     }
   ' "$source_path" > "$output_path"
 
+  chmod 0600 "$output_path"
   mv "$output_path" "$CODEX_CONFIG_PATH"
 }
 

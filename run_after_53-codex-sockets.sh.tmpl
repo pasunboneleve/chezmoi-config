@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ $profile := includeTemplate "installation-profile" . | fromJson -}}
+{{ if and (eq .chezmoi.os "darwin") $profile.installCodex $profile.installKata $profile.installRoborev -}}
+python3 -I - <<'PY'
+{{ include ".chezmoitemplates/agent-sockets.py" }}
+PY
+{{ end -}}
