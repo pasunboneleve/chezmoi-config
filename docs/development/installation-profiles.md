@@ -305,11 +305,30 @@ If `~/.emacs.d` would shadow the managed checkout, macOS setup moves it into a
 uniquely named `~/.emacs.d.chezmoi-backup.*/config` directory instead of
 deleting it.
 
+## Codex daemon sockets on macOS
+
+When Codex, Kata and Roborev are enabled, chezmoi queries both local daemons
+after LaunchAgent setup. Python 3.11 or later reads the TOML. The hook migrates
+a workspace-write configuration with network access already enabled to the
+development profile. It preserves that domain access and grants Unix socket
+access only to the two discovered paths. Existing approval choices take
+precedence over the defaults.
+
+A fresh configuration without an explicit network policy keeps its defaults.
+The hook reports a skipped update if the policy is incompatible or either
+endpoint is unavailable or unsafe. Check `kata daemon locate --json` and
+`roborev daemon status --json` and reapply after both services are ready.
+Reapply if the database or runtime directory moves. Ordinary launches need
+no extra command. Open a new desktop session to pick up changes and check
+both daemon status commands there. A CLI test alone cannot verify desktop
+profile selection.
+
 ## Validation
 
 ```sh
 python3 tests/installation-profiles.py
 python3 tests/profile-services.py
+python3 tests/agent-sockets.py
 python3 tests/git-identities.py
 python3 tests/rectangle-config.py
 python3 tests/macos-emacs-client.py
