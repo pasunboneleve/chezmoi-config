@@ -71,6 +71,11 @@ ensure_codex_config() {
   local source_path
   local output_path
 
+  if [ -L "$CODEX_CONFIG_PATH" ]; then
+    echo "Skipping Codex defaults for symlinked $CODEX_CONFIG_PATH" >&2
+    return
+  fi
+
   install -d "$CODEX_DIR"
   chmod 0700 "$CODEX_DIR"
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise rendered chezmoi hooks without starting daemons or using live settings."""
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,7 @@ def render(template, platform='darwin', profile='personal'):
         text=True)
 
 
-with tempfile.TemporaryDirectory(dir='/tmp') as directory:
+with tempfile.TemporaryDirectory(dir='/tmp') as directory, ExitStack() as stack:
     home = Path(directory)
     (home / 'chezmoi.toml').touch()
     env = dict(os.environ, HOME=directory, PATH=directory + ':' + os.environ['PATH'])
@@ -46,6 +47,8 @@ with tempfile.TemporaryDirectory(dir='/tmp') as directory:
         return subprocess.run(['bash'], input=body, env=env, check=True,
                               capture_output=True, text=True).stderr
 
+    listeners = {}
+
     def endpoint(name, generation):
         folder = home / generation / f'{name}-{os.getuid()}'
         if name == 'kata':
@@ -55,8 +58,10 @@ with tempfile.TemporaryDirectory(dir='/tmp') as directory:
         if name == "kata":
             folder.parent.chmod(0o700)
         path = str(folder / 'daemon.sock')
-        with socket.socket(socket.AF_UNIX) as sock:
-            sock.bind(path)
+        sock = stack.enter_context(socket.socket(socket.AF_UNIX))
+        sock.bind(path)
+        sock.listen(20)
+        listeners[name] = sock
         os.chmod(path, 0o600)
         info = ({'source': 'local_default', 'network': 'unix', 'address': 'unix://' + path}
                 if name == 'kata' else
@@ -107,6 +112,16 @@ with tempfile.TemporaryDirectory(dir='/tmp') as directory:
         config.write_text(custom)
         assert 'Skipping' in run() and config.read_text() == custom
     config.write_text(initial)
+    target = home / 'real-config'
+    config.rename(target)
+    config.symlink_to(target)
+    assert 'symlinked' in run(enforce)
+    assert 'Skipping' in run()
+    assert config.is_symlink() and target.read_text() == initial
+    config.unlink()
+    target.rename(config)
+    listeners['kata'].close()
+    assert 'Skipping' in run() and config.read_text() == initial
     os.chmod(paths[0], 0o666)
     assert 'unsafe' in run() and config.read_text() == initial
     Path(paths[0]).unlink()

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import stat
 import subprocess
 import sys
@@ -46,6 +47,9 @@ def discover():
                 raise ValueError(f'unsafe ownership or permissions on {item}')
         if not path.is_socket():
             raise ValueError(f'{path} is not a socket')
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(1)
+            client.connect(address)
     return dict.fromkeys(paths, 'allow')
 
 
@@ -134,7 +138,7 @@ def main():
         try:
             sockets = discover()
             break
-        except (subprocess.CalledProcessError, FileNotFoundError):
+        except (subprocess.CalledProcessError, FileNotFoundError, ConnectionRefusedError):
             if attempt == 4:
                 raise
             time.sleep(1)
